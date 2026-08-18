@@ -11,4 +11,6 @@ plugins {
 }
 
 rootProject.name = "LambdaAttackPlus"
+
+include(":versions:v1_21_11")
 include("app")

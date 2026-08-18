@@ -1,0 +1,37 @@
+#cat > .gitignore <<'EOF'
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Gradle local configuration
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Kotlin/Java
+.kotlin/
+out/
+
+# Logs
+*.log
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+.DS_Store
+Thumbs.db
+EOF Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+
+# Ignore Kotlin plugin data
+.kotlin

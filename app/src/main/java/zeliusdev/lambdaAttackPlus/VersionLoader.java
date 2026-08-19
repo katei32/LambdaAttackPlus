@@ -47,12 +47,27 @@ public final class VersionLoader {
       case VERSION_1_21_11 -> "v1_21_11.jar";
     };
 
+    // Directorio del proyecto durante ./gradlew run
+    String projectDir = System.getProperty("lambda.projectDir");
+
+    if (projectDir != null) {
+      File externalJar = new File(
+          projectDir,
+          "versions/" + fileName);
+
+      if (externalJar.exists()) {
+        return externalJar;
+      }
+    }
+
+    // Fallback: directorio de ejecución actual
     File externalJar = new File("versions", fileName);
 
     if (externalJar.exists()) {
       return externalJar;
     }
 
+    // JAR embebido dentro de LambdaAttackPlus.jar
     String resourceName = "versions/" + fileName;
 
     InputStream input = VersionLoader.class

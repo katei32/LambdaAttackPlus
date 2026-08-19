@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(project(":common"))
     implementation("commons-cli:commons-cli:1.10.0")
+
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -41,4 +42,66 @@ tasks.shadowJar {
 
 tasks.build {
     dependsOn(tasks.shadowJar)
+}
+
+/*
+ * Preparar JARs de versiones para ./gradlew run
+ */
+val prepareVersionJars = tasks.register("prepareVersionJars") {
+
+    dependsOn(
+        ":versions:v1_21_9:shadowJar",
+        ":versions:v1_21_11:shadowJar"
+    )
+
+    doLast {
+
+        val outputDir = rootProject.layout.projectDirectory
+            .dir("versions")
+            .asFile
+
+        outputDir.mkdirs()
+
+        val v1219 = project(":versions:v1_21_9")
+            .tasks
+            .named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar")
+            .get()
+            .archiveFile
+            .get()
+            .asFile
+
+        val v12111 = project(":versions:v1_21_11")
+            .tasks
+            .named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar")
+            .get()
+            .archiveFile
+            .get()
+            .asFile
+
+        v1219.copyTo(
+            outputDir.resolve("v1_21_9.jar"),
+            overwrite = true
+        )
+
+        v12111.copyTo(
+            outputDir.resolve("v1_21_11.jar"),
+            overwrite = true
+        )
+
+        println("Version JARs prepared:")
+        println("  ${outputDir.resolve("v1_21_9.jar")}")
+        println("  ${outputDir.resolve("v1_21_11.jar")}")
+    }
+}
+
+/*
+ * ./gradlew run
+ */
+tasks.named<JavaExec>("run") {
+    dependsOn(prepareVersionJars)
+
+    systemProperty(
+        "lambda.projectDir",
+        rootProject.projectDir.absolutePath
+    )
 }

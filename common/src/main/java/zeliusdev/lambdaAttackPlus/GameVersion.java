@@ -4,18 +4,23 @@ public enum GameVersion {
 
   VERSION_1_21_11("1.21.11");
 
-  private final String name;
+  private final String version;
 
-  GameVersion(String name) {
-    this.name = name;
+  GameVersion(String version) {
+    this.version = version;
   }
 
-  public String getName() {
-    return name;
+  public static GameVersion findByName(String name) {
+    for (GameVersion version : values()) {
+      if (version.version.equals(name)) {
+        return version;
+      }
+    }
+
+    return null;
   }
 
-  @Override
-  public String toString() {
-    return name;
+  public String getVersion() {
+    return version;
   }
 }

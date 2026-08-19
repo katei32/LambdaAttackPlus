@@ -25,7 +25,8 @@ tasks.shadowJar {
 
     dependsOn(
         ":versions:v1_21_9:shadowJar",
-        ":versions:v1_21_11:shadowJar"
+        ":versions:v1_21_11:shadowJar",
+        ":versions:v26_2:shadowJar"
     )
 
     from(project(":versions:v1_21_9").tasks.named("shadowJar")) {
@@ -37,6 +38,12 @@ tasks.shadowJar {
         into("versions")
         rename { "v1_21_11.jar" }
     }
+
+    from(project(":versions:v26_2").tasks.named("shadowJar")) {
+        into("versions")
+        rename { "v26_2.jar" }
+    }
+
 }
 
 tasks.build {
@@ -48,7 +55,8 @@ val prepareVersionJars = tasks.register("prepareVersionJars") {
 
     dependsOn(
         ":versions:v1_21_9:shadowJar",
-        ":versions:v1_21_11:shadowJar"
+        ":versions:v1_21_11:shadowJar",
+        ":versions:v26_2:shadowJar"
     )
 
     doLast {
@@ -75,6 +83,14 @@ val prepareVersionJars = tasks.register("prepareVersionJars") {
             .get()
             .asFile
 
+        val v262 = project(":versions:v26_2")
+            .tasks
+            .named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar")
+            .get()
+            .archiveFile
+            .get()
+            .asFile
+
         v1219.copyTo(
             outputDir.resolve("v1_21_9.jar"),
             overwrite = true
@@ -85,9 +101,15 @@ val prepareVersionJars = tasks.register("prepareVersionJars") {
             overwrite = true
         )
 
+        v262.copyTo(
+            outputDir.resolve("v26_2.jar"),
+            overwrite = true
+        )
+
         println("Version JARs prepared:")
         println("  ${outputDir.resolve("v1_21_9.jar")}")
         println("  ${outputDir.resolve("v1_21_11.jar")}")
+        println("  ${outputDir.resolve("v26_2.jar")}")
     }
 }
 

@@ -3,7 +3,8 @@ package zeliusdev.lambdaAttackPlus;
 public enum GameVersion {
 
   VERSION_1_21_11("1.21.11"),
-  VERSION_1_21_9("1.21.9");
+  VERSION_1_21_9("1.21.9"),
+  VERSION_26_2("26.2");
 
   private final String version;
 

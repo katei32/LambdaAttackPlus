@@ -14,7 +14,8 @@ local.properties
 .vscode/
 .settings/
 .classpath/
-.project/
+.project
+.classpath
 **/.project
 **/.settings
 **/.classhpath

@@ -16,6 +16,7 @@ public class CommandLineParser {
   private final StringOption hostOption;
   private final IntOption portOption;
   private final StringOption versionOption;
+  private final StringOption SpamMessageOption;
 
   private final IntOption amountOption;
   private final IntOption joinDelayOption;
@@ -49,7 +50,7 @@ public class CommandLineParser {
             cli.getJoinDelayMs(),
             cli.getBotNameFormat(),
             cli.getGameVersion(),
-            cli.getAutoRegister()));
+            cli.getAutoRegister(), cli.getSpamMessage()));
   }
 
   static void printHelp() {
@@ -78,6 +79,10 @@ public class CommandLineParser {
     nameFormatOption = new StringOption(new Option("n", "name", true,
         "The format for bot names. Requires exactly one integer placeholder '%d'. Defaults to 'Bot-%d'"), "Bot-%d");
     options.addOption(nameFormatOption.option);
+
+    SpamMessageOption = new StringOption(
+        new Option("m", "message", true, "The spamm message to send to. Defaults to LambdaAttackPlus on Top!"),
+        "LambdaAttackPlus on Top!");
 
     versionOption = new StringOption(
         new Option("v", "version", true, "The Minecraft version of the server to connect to. Defaults to 1.21.11"),
@@ -120,6 +125,10 @@ public class CommandLineParser {
 
   private String getBotNameFormat() throws ParseException {
     return nameFormatOption.get(cmd);
+  }
+
+  private String getSpamMessage() throws ParseException {
+    return SpamMessageOption.get(cmd);
   }
 
   private GameVersion getGameVersion() throws ParseException {

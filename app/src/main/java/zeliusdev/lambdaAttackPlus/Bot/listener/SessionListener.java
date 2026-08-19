@@ -51,6 +51,11 @@ public abstract class SessionListener extends SessionAdapter {
       owner.sendCommandMessage(Bot.COMMAND_IDENTIFIER + "register " + password + ' ' + password);
       CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS)
           .execute(() -> owner.sendCommandMessage(Bot.COMMAND_IDENTIFIER + "login " + password));
+
     }
+    if (options.spamMessage.isEmpty()) {
+      return;
+    }
+    owner.startAutoMessage(options.spamMessage);
   }
 }

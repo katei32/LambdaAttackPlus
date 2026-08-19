@@ -79,6 +79,10 @@ public class MainGui {
     JTextField nameFormat = new JTextField("Bot-%d");
     topPanel.add(nameFormat);
 
+    topPanel.add(new JLabel("SpamMessage: "));
+    JTextField spamMessageInput = new JTextField("LambdaAttackPlus on Top!");
+    topPanel.add(spamMessageInput);
+
     JComboBox<String> versionBox = new JComboBox<>();
     Arrays.stream(GameVersion.values())
         .sorted(Comparator.reverseOrder())
@@ -115,7 +119,7 @@ public class MainGui {
           (int) delay.getValue(),
           nameFormat.getText(),
           GameVersion.findByName((String) versionBox.getSelectedItem()),
-          autoRegister.isSelected());
+          autoRegister.isSelected(), spamMessageInput.getText());
 
       botManager.getThreadPool().submit(() -> {
         try {

@@ -1,6 +1,9 @@
 package zeliusdev.lambdaAttackPlus.Bot;
 
 import java.net.InetSocketAddress;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.auth.GameProfile;
@@ -34,6 +37,8 @@ public class Bot {
 
   private float food = -1;
 
+  private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
   public Bot(Options options, UniversalProtocol account) {
     this(options, account, null);
   }
@@ -48,12 +53,15 @@ public class Bot {
   }
 
   public void connect(String host, int port) {
-    if (proxyInfo == null) {
-      session = ClientNetworkSessionFactory.factory()
-          .setRemoteSocketAddress(new InetSocketAddress(host, port))
-          .setProtocol(account.getProtocol())
-          .create();
+    ClientNetworkSessionFactory builder = ClientNetworkSessionFactory.factory()
+        .setRemoteSocketAddress(new InetSocketAddress(host, port))
+        .setProtocol(account.getProtocol());
+
+    if (proxyInfo != null) {
+      builder.setProxy(proxyInfo);
     }
+
+    session = builder.create();
 
     switch (account.getGameVersion()) {
       case VERSION_1_21_11:
@@ -62,6 +70,7 @@ public class Bot {
       default:
         throw new IllegalStateException("Unknown session listener");
     }
+
     session.connect();
   }
 
@@ -69,6 +78,14 @@ public class Bot {
     if (session != null) {
       UniversalFactory.sendCommandChatMessage(account.getGameVersion(), message, getSession());
     }
+  }
+
+  public void startAutoMessage(String message) {
+    scheduler.scheduleAtFixedRate(() -> {
+      if (isOnline()) {
+        UniversalFactory.sendChatMessage(account.getGameVersion(), message, getSession());
+      }
+    }, 0, 5, TimeUnit.SECONDS);
   }
 
   public boolean isOnline() {

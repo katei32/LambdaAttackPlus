@@ -28,7 +28,7 @@ import zeliusdev.lambdaAttackPlus.loggin.LogHandler;
 
 public class MainGui {
 
-  private final JFrame frame = new JFrame(LambdaAttackPlus.PROJECT_NAME);
+  private final JFrame frame = new JFrame(LambdaAttackPlus.getProjectName());
 
   private final LambdaAttackPlus botManager;
 

@@ -20,4 +20,5 @@ rootProject.name = "LambdaAttackPlus"
 
 include(":app")
 include(":versions:v1_21_11")
+include(":versions:v1_21_9")
 include(":common")

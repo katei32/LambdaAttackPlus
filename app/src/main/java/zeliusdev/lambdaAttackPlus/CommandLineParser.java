@@ -55,7 +55,7 @@ public class CommandLineParser {
 
   static void printHelp() {
     HelpFormatter formatter = new HelpFormatter();
-    formatter.printHelp(LambdaAttackPlus.PROJECT_NAME, new CommandLineParser().options);
+    formatter.printHelp(LambdaAttackPlus.getProjectName(), new CommandLineParser().options);
   }
 
   private CommandLineParser() {
@@ -91,7 +91,7 @@ public class CommandLineParser {
 
     autoRegisterOption = new Option("r", "register", false,
         "Makes Bots run the /register and /login command after joining with username and password being "
-            + LambdaAttackPlus.PROJECT_NAME);
+            + LambdaAttackPlus.getProjectName());
     options.addOption(autoRegisterOption);
 
     helpOption = new Option(null, "help", false, "Displays this help page");

@@ -1,51 +1,38 @@
 package zeliusdev.lambdaAttackPlus;
 
-import java.time.Instant;
-import java.util.BitSet;
-
-import org.geysermc.mcprotocollib.network.Session;
-import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatCommandPacket;
-import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatPacket;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.ServiceLoader;
 
 public class UniversalFactory {
-  public static UniversalProtocol authenticate(GameVersion gameVersion, String username) {
-    switch (gameVersion) {
-      case VERSION_1_21_11:
-        return new zeliusdev.lambdaAttackPlus.versions.v1_21_11.ProtocolWrapper(username);
-      default:
-        throw new IllegalArgumentException("Invalid game version");
+
+  private static final Map<GameVersion, ProtocolProvider> PROVIDERS = loadProviders();
+
+  private static Map<GameVersion, ProtocolProvider> loadProviders() {
+
+    Map<GameVersion, ProtocolProvider> providers = new HashMap<>();
+
+    for (ProtocolProvider provider : ServiceLoader.load(ProtocolProvider.class)) {
+
+      providers.put(
+          provider.getGameVersion(),
+          provider);
     }
+
+    return providers;
   }
 
-  public static void sendChatMessage(
+  public static UniversalProtocol authenticate(
       GameVersion gameVersion,
-      String message,
-      Session session) {
-    switch (gameVersion) {
-      case VERSION_1_21_11:
-        session.send(new ServerboundChatPacket(message, Instant.now().toEpochMilli(), 0L, null, 0, new BitSet(), 0));
-        break;
+      String username) {
 
-      default:
-        throw new IllegalArgumentException("Invalid game version");
+    ProtocolProvider provider = PROVIDERS.get(gameVersion);
+
+    if (provider == null) {
+      throw new IllegalArgumentException(
+          "Unsupported game version: " + gameVersion);
     }
-  }
 
-  public static void sendCommandChatMessage(
-      GameVersion gameVersion,
-      String message,
-      Session session) {
-    switch (gameVersion) {
-      case VERSION_1_21_11:
-        if (message.startsWith("/")) {
-          message = message.substring(1);
-        }
-
-        session.send(new ServerboundChatCommandPacket(message));
-        break;
-
-      default:
-        throw new IllegalArgumentException("Invalid game version");
-    }
+    return provider.create(username);
   }
 }

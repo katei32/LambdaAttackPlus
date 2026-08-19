@@ -7,18 +7,18 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
-import org.geysermc.mcprotocollib.network.ProxyInfo;
-
-import zeliusdev.lambdaAttackPlus.Bot.Bot;
-
 public class LambdaAttackPlus {
-  public static final String PROJECT_NAME = "LambdaAttackPlus";
-  private static final Logger LOGGER = Logger.getLogger(PROJECT_NAME);
+
+  private static final Logger LOGGER = LambdaLogger.getLogger();
 
   private static final LambdaAttackPlus instance = new LambdaAttackPlus();
 
   public static Logger getLogger() {
     return LOGGER;
+  }
+
+  public static String getProjectName() {
+    return LambdaLogger.PROJECT_NAME;
   }
 
   public static LambdaAttackPlus getInstance() {
@@ -27,7 +27,7 @@ public class LambdaAttackPlus {
 
   private boolean running = false;
 
-  private List<ProxyInfo> proxies;
+  private List<ProxySettings> proxies;
 
   private List<String> names;
   private final List<Bot> clients = new ArrayList<>();
@@ -45,16 +45,21 @@ public class LambdaAttackPlus {
         username = names.get(i);
       }
 
-      UniversalProtocol account = authenticate(options.gameVersion, username, "");
+      UniversalProtocol account = authenticate(
+          options.gameVersion,
+          username,
+          "");
 
-      Bot bot;
-      if (proxies != null) {
-        ProxyInfo proxy = proxies.get(i % proxies.size());
-        bot = new Bot(options, account, proxy);
-      } else {
-        bot = new Bot(options, account);
+      Bot bot = new Bot(options, account);
+
+      if (proxies != null && !proxies.isEmpty()) {
+
+        ProxySettings proxy = proxies.get(i % proxies.size());
+
+        account.setProxy(proxy);
       }
-      this.clients.add(bot);
+
+      clients.add(bot);
     }
 
     for (Bot client : clients) {
@@ -85,7 +90,7 @@ public class LambdaAttackPlus {
     return protocol;
   }
 
-  public void setProxies(List<ProxyInfo> proxies) {
+  public void setProxies(List<ProxySettings> proxies) {
     this.proxies = proxies;
 
   }

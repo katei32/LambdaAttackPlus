@@ -6,9 +6,8 @@ plugins {
 dependencies {
     implementation(project(":common"))
     implementation(project(":versions:v1_21_11"))
-
+    implementation(project(":versions:v1_21_9"))
     implementation("commons-cli:commons-cli:1.10.0")
-    implementation("org.geysermc.mcprotocollib:protocol:1.21.11-SNAPSHOT")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

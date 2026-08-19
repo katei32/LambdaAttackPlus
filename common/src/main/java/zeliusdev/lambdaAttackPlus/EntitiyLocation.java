@@ -1,4 +1,4 @@
-package zeliusdev.lambdaAttackPlus.Bot;
+package zeliusdev.lambdaAttackPlus;
 
 import java.util.Objects;
 

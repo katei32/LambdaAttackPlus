@@ -1,32 +1,111 @@
 package zeliusdev.lambdaAttackPlus.versions.v1_21_11;
 
-import org.geysermc.mcprotocollib.auth.GameProfile;
-import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
+import java.net.InetSocketAddress;
+import java.time.Instant;
+import java.util.BitSet;
+import java.util.logging.Logger;
 
+import org.geysermc.mcprotocollib.network.ProxyInfo;
+import org.geysermc.mcprotocollib.network.factory.ClientNetworkSessionFactory;
+import org.geysermc.mcprotocollib.network.session.ClientNetworkSession;
+import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatCommandPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatPacket;
+
+import zeliusdev.lambdaAttackPlus.AccountProfile;
 import zeliusdev.lambdaAttackPlus.GameVersion;
+import zeliusdev.lambdaAttackPlus.ProxySettings;
 import zeliusdev.lambdaAttackPlus.UniversalProtocol;
 
 public class ProtocolWrapper extends MinecraftProtocol implements UniversalProtocol {
 
-  private final GameProfile profile;
+  private final AccountProfile profile;
+
+  private Logger logger;
+
+  private ClientNetworkSession session;
+
+  private Runnable joinCallback;
+
+  private ProxySettings proxy;
 
   public ProtocolWrapper(String username) {
     super(username);
-    this.profile = new GameProfile("", username);
+    this.profile = new AccountProfile(username);
   }
 
   @Override
-  public GameProfile getProfile() {
+  public void setProxy(ProxySettings proxy) {
+    this.proxy = proxy;
+  }
+
+  @Override
+  public AccountProfile getAccountProfile() {
     return profile;
-  }
-
-  @Override
-  public MinecraftProtocol getProtocol() {
-    return this;
   }
 
   @Override
   public GameVersion getGameVersion() {
     return GameVersion.VERSION_1_21_11;
+  }
+
+  @Override
+  public void connect(String host, int port) {
+
+    ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
+        .setRemoteSocketAddress(
+            new InetSocketAddress(host, port))
+        .setProtocol(this);
+
+    if (proxy != null) {
+      InetSocketAddress address = new InetSocketAddress(proxy.getHost(), proxy.getPort());
+      ProxyInfo proxyInfo = new ProxyInfo(
+          ProxyInfo.Type.SOCKS5,
+          address);
+
+      factory.setProxy(proxyInfo);
+    }
+
+    session = factory.create();
+
+    session.addListener(
+        new SessionListener(
+            logger,
+            joinCallback));
+
+    session.connect();
+  }
+
+  @Override
+  public void sendCommand(String message) {
+    // session.send(new ServerboundChatCommandPacket(message));
+  }
+
+  @Override
+  public void sendChatMessage(String message) {
+    // session.send(new ServerboundChatPacket(message, Instant.now().toEpochMilli(),
+    // 0L, null, 0, new BitSet(), 0));
+  }
+
+  @Override
+  public boolean isConnected() {
+    return session != null && session.isConnected();
+  }
+
+  @Override
+  public void disconnect() {
+    if (session != null) {
+      session.disconnect("Manual Disconnect.");
+    }
+  }
+
+  @Override
+  public void setJoinCallback(Runnable callback) {
+    this.joinCallback = callback;
+  }
+
+  @Override
+  public void setLogger(Logger logger) {
+    this.logger = logger;
   }
 }

@@ -1,13 +1,26 @@
 package zeliusdev.lambdaAttackPlus;
 
-import org.geysermc.mcprotocollib.auth.GameProfile;
-import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
+import java.util.logging.Logger;
 
 public interface UniversalProtocol {
 
-  GameProfile getProfile();
-
-  MinecraftProtocol getProtocol();
+  AccountProfile getAccountProfile();
 
   GameVersion getGameVersion();
+
+  void setProxy(ProxySettings proxy);
+
+  void connect(String host, int port);
+
+  void sendCommand(String message);
+
+  void sendChatMessage(String message);
+
+  boolean isConnected();
+
+  void setJoinCallback(Runnable callback);
+
+  void setLogger(Logger logger);
+
+  void disconnect();
 }

@@ -1,13 +1,13 @@
 package zeliusdev.lambdaAttackPlus;
 
 import org.geysermc.mcprotocollib.auth.GameProfile;
-import org.geysermc.mcprotocollib.network.packet.PacketProtocol;
+import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
 
 public interface UniversalProtocol {
 
   GameProfile getProfile();
 
-  PacketProtocol getProtocol();
+  MinecraftProtocol getProtocol();
 
   GameVersion getGameVersion();
 }

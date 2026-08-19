@@ -16,8 +16,7 @@ application {
 }
 
 tasks.shadowJar {
-    archiveFileName.set("LambdaAttackPlus.jar")
-
+    archiveFileName.set("LambdaAttackPlus-${project.version}.jar")
     manifest {
         attributes(
             "Main-Class" to application.mainClass.get()
@@ -44,9 +43,7 @@ tasks.build {
     dependsOn(tasks.shadowJar)
 }
 
-/*
- * Preparar JARs de versiones para ./gradlew run
- */
+
 val prepareVersionJars = tasks.register("prepareVersionJars") {
 
     dependsOn(
@@ -94,9 +91,7 @@ val prepareVersionJars = tasks.register("prepareVersionJars") {
     }
 }
 
-/*
- * ./gradlew run
- */
+
 tasks.named<JavaExec>("run") {
     dependsOn(prepareVersionJars)
 

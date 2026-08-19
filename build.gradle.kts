@@ -29,3 +29,17 @@ subprojects {
         useJUnitPlatform()
     }
 }
+
+val distributionJar = tasks.register<Copy>("distributionJar") {
+    dependsOn(":app:shadowJar")
+
+    from(project(":app").layout.buildDirectory.dir("libs"))
+
+    into(layout.buildDirectory.dir("libs"))
+
+    include("LambdaAttackPlus-*.jar")
+}
+
+tasks.build {
+    dependsOn(distributionJar)
+}

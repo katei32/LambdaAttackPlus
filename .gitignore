@@ -3,7 +3,8 @@
 .gradle/
 build/
 **/build/
-
+bin/
+**/bin/
 # Gradle local configuration
 local.properties
 

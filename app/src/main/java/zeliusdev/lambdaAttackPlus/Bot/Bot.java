@@ -65,9 +65,9 @@ public class Bot {
     session.connect();
   }
 
-  public void sendMessage(String message) {
+  public void sendCommandMessage(String message) {
     if (session != null) {
-      UniversalFactory.sendChatMessage(account.getGameVersion(), message, getSession());
+      UniversalFactory.sendCommandChatMessage(account.getGameVersion(), message, getSession());
     }
   }
 

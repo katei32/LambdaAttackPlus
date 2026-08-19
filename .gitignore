@@ -15,6 +15,9 @@ local.properties
 .settings/
 .classpath/
 .project/
+**/.project
+**/.settings
+**/.classhpath
 # Kotlin/Java
 .kotlin/
 out/

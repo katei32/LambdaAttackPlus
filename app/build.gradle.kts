@@ -13,7 +13,7 @@ dependencies {
 }
 
 application {
-    mainClass = "zeliusdev.lambdaAttackPlus.LambdaAttackPlus"
+    mainClass = "zeliusdev.lambdaAttackPlus.App"
 }
 
 tasks.test {

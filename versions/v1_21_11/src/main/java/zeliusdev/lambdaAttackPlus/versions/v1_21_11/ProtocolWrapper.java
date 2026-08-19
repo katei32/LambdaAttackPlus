@@ -6,17 +6,18 @@ import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
 import zeliusdev.lambdaAttackPlus.GameVersion;
 import zeliusdev.lambdaAttackPlus.UniversalProtocol;
 
-public class ProtocolWrapper
-    extends MinecraftProtocol
-    implements UniversalProtocol {
+public class ProtocolWrapper extends MinecraftProtocol implements UniversalProtocol {
+
+  private final GameProfile profile;
 
   public ProtocolWrapper(String username) {
     super(username);
+    this.profile = new GameProfile("", username);
   }
 
   @Override
   public GameProfile getProfile() {
-    return null;
+    return profile;
   }
 
   @Override

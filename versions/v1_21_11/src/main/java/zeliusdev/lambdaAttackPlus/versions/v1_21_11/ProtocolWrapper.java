@@ -3,6 +3,7 @@ package zeliusdev.lambdaAttackPlus.versions.v1_21_11;
 import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.util.BitSet;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.network.ProxyInfo;
@@ -21,13 +22,13 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
   private final AccountProfile profile;
 
-  private Logger logger;
-
   private ClientNetworkSession session;
 
   private Runnable joinCallback;
 
   private ProxySettings proxy;
+
+  private Logger logger;
 
   public ProtocolWrapper(String username) {
     super(username);
@@ -50,7 +51,22 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   }
 
   @Override
+  public void setLogger(Logger logger) {
+    this.logger = logger;
+  }
+
+  @Override
+  public void setJoinCallback(Runnable callback) {
+    this.joinCallback = callback;
+  }
+
+  @Override
   public void connect(String host, int port) {
+
+    logger.log(
+        Level.INFO,
+        "[{0}] Connecting to {1}:{2}",
+        new Object[] { profile.getName(), host, port });
 
     ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
         .setRemoteSocketAddress(
@@ -58,12 +74,24 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
         .setProtocol(this);
 
     if (proxy != null) {
-      InetSocketAddress address = new InetSocketAddress(proxy.getHost(), proxy.getPort());
+      InetSocketAddress address = new InetSocketAddress(
+          proxy.getHost(),
+          proxy.getPort());
+
       ProxyInfo proxyInfo = new ProxyInfo(
           ProxyInfo.Type.SOCKS5,
           address);
 
       factory.setProxy(proxyInfo);
+
+      logger.log(
+          Level.INFO,
+          "[{0}] Using SOCKS5 proxy {1}:{2}",
+          new Object[] {
+              profile.getName(),
+              proxy.getHost(),
+              proxy.getPort()
+          });
     }
 
     session = factory.create();
@@ -74,17 +102,34 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
             joinCallback));
 
     session.connect();
+
+    logger.log(
+        Level.INFO,
+        "[{0}] Connection initiated",
+        profile.getName());
   }
 
   @Override
   public void sendCommand(String message) {
-    // session.send(new ServerboundChatCommandPacket(message));
+    if (message.startsWith("/")) {
+      message = message.substring(1);
+    }
+
+    session.send(
+        new ServerboundChatCommandPacket(message));
   }
 
   @Override
   public void sendChatMessage(String message) {
-    // session.send(new ServerboundChatPacket(message, Instant.now().toEpochMilli(),
-    // 0L, null, 0, new BitSet(), 0));
+    session.send(
+        new ServerboundChatPacket(
+            message,
+            Instant.now().toEpochMilli(),
+            0L,
+            null,
+            0,
+            new BitSet(),
+            0));
   }
 
   @Override
@@ -97,15 +142,5 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
     if (session != null) {
       session.disconnect("Manual Disconnect.");
     }
-  }
-
-  @Override
-  public void setJoinCallback(Runnable callback) {
-    this.joinCallback = callback;
-  }
-
-  @Override
-  public void setLogger(Logger logger) {
-    this.logger = logger;
   }
 }

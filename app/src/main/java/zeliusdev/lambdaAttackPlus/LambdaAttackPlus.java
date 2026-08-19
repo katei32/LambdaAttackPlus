@@ -35,46 +35,92 @@ public class LambdaAttackPlus {
 
   public void start(Options options) {
     running = true;
+
+    LOGGER.info("Starting bots...");
+
     for (int i = 0; i < options.amount; i++) {
+
       String username = String.format(options.botNameFormat, i);
 
       if (names != null) {
-        if (names.size() <= i) {
-          LOGGER.warning("Amount is higher than the name list size. Limitting amount size now...");
+        if (i >= names.size()) {
+          LOGGER.warning(
+              "Amount is higher than the name list size. Limiting amount size now...");
+          break;
         }
+
         username = names.get(i);
       }
+
+      LOGGER.log(
+          java.util.logging.Level.INFO,
+          "Creating bot {0}",
+          username);
 
       UniversalProtocol account = authenticate(
           options.gameVersion,
           username,
           "");
 
-      Bot bot = new Bot(options, account);
+      LOGGER.log(
+          java.util.logging.Level.INFO,
+          "Protocol created for {0}: {1}",
+          new Object[] {
+              username,
+              account.getClass().getName()
+          });
 
       if (proxies != null && !proxies.isEmpty()) {
-
         ProxySettings proxy = proxies.get(i % proxies.size());
 
         account.setProxy(proxy);
+
+        LOGGER.log(
+            java.util.logging.Level.INFO,
+            "Proxy assigned to {0}: {1}:{2}",
+            new Object[] {
+                username,
+                proxy.getHost(),
+                proxy.getPort()
+            });
       }
+
+      Bot bot = new Bot(options, account);
 
       clients.add(bot);
+
+      LOGGER.log(
+          java.util.logging.Level.INFO,
+          "Bot {0} created",
+          username);
     }
 
-    for (Bot client : clients) {
-      try {
-        TimeUnit.MILLISECONDS.sleep(options.joinDelayMs);
+    LOGGER.info("All bots created. Starting connections...");
 
-      } catch (InterruptedException ex) {
-        Thread.currentThread().interrupt();
-      }
+    for (Bot client : clients) {
 
       if (!running) {
         break;
       }
-      client.connect(options.hostname, options.port);
+
+      try {
+        TimeUnit.MILLISECONDS.sleep(options.joinDelayMs);
+      } catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        return;
+      }
+
+      LOGGER.log(
+          java.util.logging.Level.INFO,
+          "Calling connect() for {0}",
+          client.getGameProfile().getName());
+
+      client.connect(
+          options.hostname,
+          options.port);
     }
+
+    LOGGER.info("Start finished");
   }
 
   public UniversalProtocol authenticate(GameVersion gameVersion, String username, String password) {

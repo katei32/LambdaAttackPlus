@@ -1,38 +1,21 @@
 package zeliusdev.lambdaAttackPlus;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.ServiceLoader;
+import zeliusdev.lambdaAttackPlus.versions.v1_21_9.ProtocolProvider1219;
 
-public class UniversalFactory {
+public final class UniversalFactory {
 
-  private static final Map<GameVersion, ProtocolProvider> PROVIDERS = loadProviders();
-
-  private static Map<GameVersion, ProtocolProvider> loadProviders() {
-
-    Map<GameVersion, ProtocolProvider> providers = new HashMap<>();
-
-    for (ProtocolProvider provider : ServiceLoader.load(ProtocolProvider.class)) {
-
-      providers.put(
-          provider.getGameVersion(),
-          provider);
-    }
-
-    return providers;
+  private UniversalFactory() {
   }
 
   public static UniversalProtocol authenticate(
       GameVersion gameVersion,
       String username) {
 
-    ProtocolProvider provider = PROVIDERS.get(gameVersion);
-
-    if (provider == null) {
-      throw new IllegalArgumentException(
-          "Unsupported game version: " + gameVersion);
+    if (gameVersion == GameVersion.VERSION_1_21_9) {
+      return new ProtocolProvider1219().create(username);
     }
 
-    return provider.create(username);
+    throw new IllegalArgumentException(
+        "Unsupported game version: " + gameVersion);
   }
 }

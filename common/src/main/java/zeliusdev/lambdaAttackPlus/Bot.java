@@ -103,6 +103,11 @@ public class Bot {
 
   public void disconnect() {
     account.disconnect();
+    scheduler.shutdownNow();
+  }
+
+  public boolean isTerminated() {
+    return !account.isConnected() && scheduler.isTerminated();
   }
 
   public void connect(String hostname, int port) {

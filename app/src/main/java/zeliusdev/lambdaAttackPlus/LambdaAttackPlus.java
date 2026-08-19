@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class LambdaAttackPlus {
@@ -31,7 +32,7 @@ public class LambdaAttackPlus {
 
   private List<String> names;
   private final List<Bot> clients = new ArrayList<>();
-  private ExecutorService threadPool = Executors.newCachedThreadPool();
+  private final ExecutorService threadPool = Executors.newFixedThreadPool(2);
 
   public void start(Options options) {
     running = true;
@@ -146,9 +147,30 @@ public class LambdaAttackPlus {
   }
 
   public void stop() {
-    this.running = false;
-    clients.forEach(Bot::disconnect);
+    running = false;
+
+    LOGGER.info("Stopping bots...");
+
+    for (Bot bot : clients) {
+      try {
+        LOGGER.log(
+            Level.INFO,
+            "Stopping bot {0}",
+            bot.getGameProfile().getName());
+
+        bot.disconnect();
+
+      } catch (Exception ex) {
+        LOGGER.log(
+            Level.WARNING,
+            "Failed to stop " + bot.getGameProfile().getName(),
+            ex);
+      }
+    }
+
     clients.clear();
+
+    LOGGER.info("All bots stopped.");
   }
 
   public ExecutorService getThreadPool() {

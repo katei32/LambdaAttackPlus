@@ -29,6 +29,10 @@ tasks.shadowJar {
     }
 }
 
+tasks.named<JavaExec>("run") {
+    workingDir(rootProject.projectDir)
+}
+
 tasks.build {
     dependsOn(tasks.shadowJar)
 }

@@ -43,9 +43,7 @@ public final class VersionLoader {
       case VERSION_1_21_11 -> "v1_21_11.jar";
     };
 
-    File jar = new File(
-        System.getProperty("user.dir"),
-        "../versions/" + fileName);
+    File jar = new File("versions", fileName);
 
     if (!jar.exists()) {
       throw new IllegalStateException(

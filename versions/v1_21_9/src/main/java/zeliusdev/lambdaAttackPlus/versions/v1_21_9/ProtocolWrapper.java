@@ -141,6 +141,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   public void disconnect() {
     if (session != null) {
       session.disconnect("Manual Disconnect.");
+      session = null;
     }
   }
 }

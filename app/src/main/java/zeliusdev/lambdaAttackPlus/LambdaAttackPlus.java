@@ -63,14 +63,6 @@ public class LambdaAttackPlus {
           username,
           "");
 
-      LOGGER.log(
-          java.util.logging.Level.INFO,
-          "Protocol created for {0}: {1}",
-          new Object[] {
-              username,
-              account.getClass().getName()
-          });
-
       if (proxies != null && !proxies.isEmpty()) {
         ProxySettings proxy = proxies.get(i % proxies.size());
 

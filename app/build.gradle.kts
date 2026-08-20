@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":common"))
     implementation("commons-cli:commons-cli:1.10.0")
 
+    implementation("com.formdev:flatlaf:3.4")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

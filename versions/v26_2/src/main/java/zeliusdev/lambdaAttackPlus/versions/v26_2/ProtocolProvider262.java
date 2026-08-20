@@ -21,6 +21,6 @@ public class ProtocolProvider262 implements ProtocolProvider {
 
   @Override
   public GameVersion getGameVersion() {
-    return GameVersion.VERSION_1_21_9;
+    return GameVersion.VERSION_26_2;
   }
 }

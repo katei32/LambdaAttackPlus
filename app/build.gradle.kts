@@ -17,8 +17,6 @@ application {
     mainClass = "zeliusdev.lambdaAttackPlus.App"
 }
 
-
-
 tasks.shadowJar {
     archiveFileName.set("LambdaAttackPlus-${project.version}.jar")
 
@@ -29,11 +27,17 @@ tasks.shadowJar {
     }
 
     dependsOn(
+        ":versions:v1_21_7:shadowJar",
         ":versions:v1_21_9:shadowJar",
         ":versions:v1_21_11:shadowJar",
         ":versions:v26_2:shadowJar",
         ":versions:v26_1:shadowJar"
     )
+
+    from(project(":versions:v1_21_7").tasks.named("shadowJar")) {
+        into("versions")
+        rename { "v1_21_7.jar" }
+    }
 
     from(project(":versions:v1_21_9").tasks.named("shadowJar")) {
         into("versions")
@@ -67,11 +71,17 @@ tasks.build {
 val prepareVersionJars = tasks.register<Copy>("prepareVersionJars") {
 
     dependsOn(
+        ":versions:v1_21_7:shadowJar",
         ":versions:v1_21_9:shadowJar",
         ":versions:v1_21_11:shadowJar",
         ":versions:v26_2:shadowJar",
         ":versions:v26_1:shadowJar"
     )
+
+
+    from(project(":versions:v1_21_7").tasks.named("shadowJar")) {
+        rename { "v1_21_7.jar" }
+    }
 
     from(project(":versions:v1_21_9").tasks.named("shadowJar")) {
         rename { "v1_21_9.jar" }

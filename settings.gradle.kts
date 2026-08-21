@@ -19,6 +19,7 @@ dependencyResolutionManagement {
 rootProject.name = "LambdaAttackPlus"
 
 include(":core")
+include(":versions:v1_21_5")
 include(":versions:v1_21_6")
 include(":versions:v1_21_11")
 include(":versions:v1_21_9")

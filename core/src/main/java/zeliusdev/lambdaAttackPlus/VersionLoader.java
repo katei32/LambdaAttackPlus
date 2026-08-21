@@ -49,6 +49,7 @@ public final class VersionLoader {
       case VERSION_26_1 -> "v26_1.jar";
       case VERSION_1_21_7 -> "v1_21_7.jar";
       case VERSION_1_21_6 -> "v1_21_6.jar";
+      case VERSION_1_21_5 -> "v1_21_5.jar";
     };
 
     String projectDir = System.getProperty("lambda.projectDir");
@@ -112,6 +113,8 @@ public final class VersionLoader {
       case VERSION_1_21_7 -> "zeliusdev.lambdaAttackPlus.versions.v1_21_7.ProtocolProvider1217";
 
       case VERSION_1_21_6 -> "zeliusdev.lambdaAttackPlus.versions.v1_21_6.ProtocolProvider1216";
+
+      case VERSION_1_21_5 -> "zeliusdev.lambdaAttackPlus.versions.v1_21_5.ProtocolProvider1215";
     };
   }
 }

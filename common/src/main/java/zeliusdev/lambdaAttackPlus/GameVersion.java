@@ -1,6 +1,7 @@
 package zeliusdev.lambdaAttackPlus;
 
 public enum GameVersion {
+  VERSION_1_21_5("1.21.5"),
   VERSION_1_21_6("1.21.6"),
   VERSION_1_21_7("1.21.7"),
   VERSION_1_21_11("1.21.11"),

@@ -5,7 +5,7 @@ import java.awt.GraphicsEnvironment;
 import java.util.logging.Level;
 import org.apache.commons.cli.ParseException;
 
-public class App {
+public class Main {
   public static void main(String[] args) {
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
       LambdaAttackPlus.getLogger().log(Level.SEVERE, throwable.getMessage(), throwable);

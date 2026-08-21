@@ -31,9 +31,9 @@ subprojects {
 }
 
 val distributionJar = tasks.register<Copy>("distributionJar") {
-    dependsOn(":app:shadowJar")
+    dependsOn(":core:shadowJar")
 
-    from(project(":app").layout.buildDirectory.dir("libs"))
+    from(project(":core").layout.buildDirectory.dir("libs"))
 
     into(layout.buildDirectory.dir("libs"))
 

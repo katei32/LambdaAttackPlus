@@ -14,7 +14,7 @@ dependencies {
 }
 
 application {
-    mainClass = "zeliusdev.lambdaAttackPlus.App"
+    mainClass = "zeliusdev.lambdaAttackPlus.Main"
 }
 
 tasks.shadowJar {

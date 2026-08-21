@@ -6,10 +6,6 @@ import java.util.logging.Level;
 import org.apache.commons.cli.ParseException;
 
 public class App {
-  public String getGreeting() {
-    return "Hello World!";
-  }
-
   public static void main(String[] args) {
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
       LambdaAttackPlus.getLogger().log(Level.SEVERE, throwable.getMessage(), throwable);

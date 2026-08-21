@@ -51,25 +51,22 @@ public class SessionListener extends SessionAdapter {
       session.send(new ServerboundResourcePackPacket(packId, ResourcePackStatus.DOWNLOADED));
       session.send(new ServerboundResourcePackPacket(packId, ResourcePackStatus.SUCCESSFULLY_LOADED));
     } else if (packet instanceof ClientboundSystemChatPacket chatPacket) {
-
       Component message = chatPacket.getContent();
-
-      logger.info("Received Message: " + message);
+      String plainText = PlainTextComponentSerializer.plainText().serialize(message);
+      logger.info("Received Message: " + plainText);
     }
   }
 
   @Override
   public void disconnected(DisconnectedEvent event) {
 
-    String razon = PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
-
-    logger.log(Level.WARNING, "Disconnected: {0}", razon);
+    String reason = PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
 
     if (event.getCause() != null) {
-      logger.log(
-          Level.WARNING,
-          "Disconnect cause",
-          event.getCause());
+      logger.log(Level.WARNING, "Disconnect cause: {0}", event.getCause().getMessage());
+    } else {
+      logger.log(Level.WARNING, "Disconnected: {0}", reason);
+
     }
   }
 }

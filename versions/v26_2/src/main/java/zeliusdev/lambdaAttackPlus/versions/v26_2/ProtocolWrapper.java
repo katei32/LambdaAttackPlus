@@ -3,7 +3,6 @@ package zeliusdev.lambdaAttackPlus.versions.v26_2;
 import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.util.BitSet;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.network.ProxyInfo;
@@ -63,11 +62,6 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   @Override
   public void connect(String host, int port) {
 
-    logger.log(
-        Level.INFO,
-        "[{0}] Connecting to {1}:{2}",
-        new Object[] { profile.getName(), host, port });
-
     ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
         .setRemoteSocketAddress(
             new InetSocketAddress(host, port))
@@ -84,14 +78,6 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
       factory.setProxy(proxyInfo);
 
-      logger.log(
-          Level.INFO,
-          "[{0}] Using SOCKS5 proxy {1}:{2}",
-          new Object[] {
-              profile.getName(),
-              proxy.getHost(),
-              proxy.getPort()
-          });
     }
 
     session = factory.create();
@@ -103,10 +89,6 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
     session.connect();
 
-    logger.log(
-        Level.INFO,
-        "[{0}] Connection initiated",
-        profile.getName());
   }
 
   @Override

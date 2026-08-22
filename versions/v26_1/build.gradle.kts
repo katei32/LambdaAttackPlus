@@ -8,6 +8,7 @@ plugins {
 dependencies {
     implementation(project(":common"))
     implementation("org.geysermc.mcprotocollib:protocol:26.1-SNAPSHOT")
+    implementation("net.kyori:adventure-text-serializer-plain:4.17.0")
 }
 
 tasks.shadowJar {

@@ -53,8 +53,6 @@ public class MainGui {
   private static final Color BORDER = new Color(48, 48, 55);
   private static final Color BORDER_HOVER = new Color(70, 70, 80);
 
-  private static final Color ACCENT = new Color(90, 140, 255);
-
   private static final Color START_COLOR = new Color(45, 170, 95);
   private static final Color STOP_COLOR = new Color(200, 70, 70);
 

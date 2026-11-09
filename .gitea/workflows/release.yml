@@ -1,0 +1,70 @@
+name: Java Build & Release
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew clean build --no-daemon
+
+      - name: Read project version
+        id: version
+        run: |
+          VERSION=$(grep -E '^[[:space:]]*version[[:space:]]*=' build.gradle.kts \
+            | head -1 \
+            | sed -E 's/.*"([^"]+)".*/\1/')
+
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine project version"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing tag
+        id: check_tag
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $TAG already exists. Skipping release."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish Gitea Release
+        if: steps.check_tag.outputs.exists == 'false'
+        uses: akkuman/gitea-release-action@v1
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: LambdaAttackPlus ${{ steps.version.outputs.tag }}
+          body: |
+            LambdaAttackPlus ${{ steps.version.outputs.tag }}
+
+            Automated release generated from the main branch.
+          files: |
+            build/libs/*.jar

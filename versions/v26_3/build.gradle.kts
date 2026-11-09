@@ -1,0 +1,15 @@
+
+plugins {
+    java
+    id("com.gradleup.shadow") version "9.2.2"
+}
+
+dependencies {
+    implementation(project(":common"))
+    implementation("org.geysermc.mcprotocollib:protocol:26.3-SNAPSHOT")
+    implementation("net.kyori:adventure-text-serializer-plain:4.17.0")
+}
+
+tasks.shadowJar {
+    archiveFileName.set("v26_3.jar")
+}

@@ -12,8 +12,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -30,9 +28,9 @@ jobs:
       - name: Read project version
         id: version
         run: |
-          VERSION=$(grep -E '^[[:space:]]*version[[:space:]]*=' build.gradle.kts \
-            | head -1 \
-            | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION=$(sed -nE \
+            's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' \
+            build.gradle.kts | head -1)
 
           if [ -z "$VERSION" ]; then
             echo "Could not determine project version"
@@ -42,29 +40,112 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Check existing tag
-        id: check_tag
+      - name: Create or reuse Gitea Release
+        id: release
+        env:
+          GITEA_URL: http://gitea:3000
+          GITEA_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          COMMIT: ${{ github.sha }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
+          set -euo pipefail
 
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Tag $TAG already exists. Skipping release."
+          API="$GITEA_URL/api/v1/repos/Lambda/LambdaAttackPlus"
+          RELEASE_JSON=$(mktemp)
+
+          HTTP_CODE=$(curl -sS \
+            -o "$RELEASE_JSON" \
+            -w "%{http_code}" \
+            -H "Authorization: token $GITEA_TOKEN" \
+            "$API/releases/tags/$TAG")
+
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "Release $TAG already exists. Reusing it."
+
+          elif [ "$HTTP_CODE" = "404" ]; then
+            echo "Creating release $TAG..."
+
+            jq -n \
+              --arg tag "$TAG" \
+              --arg commit "$COMMIT" \
+              --arg name "LambdaAttackPlus $TAG" \
+              --arg body "LambdaAttackPlus $VERSION
+
+          Automated release generated from the main branch." \
+              '{
+                tag_name: $tag,
+                target_commitish: $commit,
+                name: $name,
+                body: $body,
+                draft: false,
+                prerelease: false
+              }' > release-payload.json
+
+            curl --fail-with-body -sS \
+              -X POST \
+              -H "Authorization: token $GITEA_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d @release-payload.json \
+              "$API/releases" > "$RELEASE_JSON"
+
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            cat "$RELEASE_JSON"
+            echo "Failed to retrieve release. HTTP $HTTP_CODE"
+            exit 1
           fi
 
-      - name: Publish Gitea Release
-        if: steps.check_tag.outputs.exists == 'false'
-        uses: akkuman/gitea-release-action@v1
-        with:
-          token: ${{ secrets.RELEASE_TOKEN }}
-          tag_name: ${{ steps.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: LambdaAttackPlus ${{ steps.version.outputs.tag }}
-          body: |
-            LambdaAttackPlus ${{ steps.version.outputs.tag }}
+          RELEASE_ID=$(jq -r '.id' "$RELEASE_JSON")
 
-            Automated release generated from the main branch.
-          files: |
-            build/libs/*.jar
+          if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
+            echo "Could not determine release ID"
+            exit 1
+          fi
+
+          echo "id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+          cp "$RELEASE_JSON" release-info.json
+
+          rm -f release-payload.json
+          rm -f "$RELEASE_JSON"
+
+      - name: Upload Release Assets
+        env:
+          GITEA_URL: http://gitea:3000
+          GITEA_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          set -euo pipefail
+
+          API="$GITEA_URL/api/v1/repos/Lambda/LambdaAttackPlus"
+
+          shopt -s nullglob
+          FILES=(build/libs/LambdaAttackPlus-*.jar)
+
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "No LambdaAttackPlus JAR found"
+            exit 1
+          fi
+
+          for FILE in "${FILES[@]}"; do
+            NAME=$(basename "$FILE")
+
+            if jq -e --arg name "$NAME" \
+              '.assets[]? | select(.name == $name)' \
+              release-info.json >/dev/null; then
+
+              echo "$NAME already uploaded. Skipping."
+              continue
+            fi
+
+            echo "Uploading $NAME..."
+
+            curl --fail-with-body -sS \
+              -X POST \
+              -H "Authorization: token $GITEA_TOKEN" \
+              -F "attachment=@$FILE" \
+              "$API/releases/$RELEASE_ID/assets?name=$NAME"
+
+            echo ""
+          done
+
+          echo "Release assets uploaded successfully!"

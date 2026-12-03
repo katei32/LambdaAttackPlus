@@ -35,12 +35,17 @@ public class Bot {
 
   public void onJoin() {
     if (options.autoRegister) {
-      String password = "LambdaAttackPlus";
+      String password = "LambdaAttackPlus1234";
 
-      sendCommandMessage(
-          "/register " + password + " " + password);
+      sendCommandMessage("/register " + password + " " + password);
 
       CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS)
+          .execute(() -> sendCommandMessage("/register " + password));
+
+      CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS)
+          .execute(() -> sendCommandMessage("/login " + password));
+
+      CompletableFuture.delayedExecutor(3, TimeUnit.SECONDS)
           .execute(() -> sendCommandMessage("/login " + password));
     }
 

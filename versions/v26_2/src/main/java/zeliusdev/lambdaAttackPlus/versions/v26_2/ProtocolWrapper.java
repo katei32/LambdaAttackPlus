@@ -73,7 +73,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
           proxy.getPort());
 
       ProxyInfo proxyInfo = new ProxyInfo(
-          ProxyInfo.Type.SOCKS5,
+          ProxyInfo.Type.SOCKS4,
           address);
 
       factory.setProxy(proxyInfo);

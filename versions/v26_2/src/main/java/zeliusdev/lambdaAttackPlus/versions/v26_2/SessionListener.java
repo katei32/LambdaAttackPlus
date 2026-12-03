@@ -1,4 +1,3 @@
-
 package zeliusdev.lambdaAttackPlus.versions.v26_2;
 
 import java.util.UUID;
@@ -24,6 +23,8 @@ public class SessionListener extends SessionAdapter {
   private final Logger logger;
   private final Runnable joinCallback;
 
+  private volatile boolean loggedIn = false;
+
   public SessionListener(Logger logger, Runnable joinCallback) {
     this.logger = logger;
     this.joinCallback = joinCallback;
@@ -31,7 +32,8 @@ public class SessionListener extends SessionAdapter {
 
   @Override
   public void connected(ConnectedEvent event) {
-    logger.info("Connected to server");
+    loggedIn = false;
+    logger.info("Socket connected, authenticating / waiting for login...");
   }
 
   @Override
@@ -39,21 +41,24 @@ public class SessionListener extends SessionAdapter {
 
     if (packet instanceof ClientboundLoginPacket) {
 
-      logger.info("Received login packet");
+      loggedIn = true;
+      logger.info("Login successful: now in the server.");
 
       if (joinCallback != null) {
         joinCallback.run();
       }
+
     } else if (packet instanceof ClientboundResourcePackPushPacket resourcePack) {
       UUID packId = resourcePack.getId();
 
       session.send(new ServerboundResourcePackPacket(packId, ResourcePackStatus.ACCEPTED));
       session.send(new ServerboundResourcePackPacket(packId, ResourcePackStatus.DOWNLOADED));
       session.send(new ServerboundResourcePackPacket(packId, ResourcePackStatus.SUCCESSFULLY_LOADED));
+
     } else if (packet instanceof ClientboundSystemChatPacket chatPacket) {
       Component message = chatPacket.getContent();
       String plainText = PlainTextComponentSerializer.plainText().serialize(message);
-      logger.info("Received Message: " + plainText);
+      logger.info("Received message: " + plainText);
     }
   }
 
@@ -62,11 +67,16 @@ public class SessionListener extends SessionAdapter {
 
     String reason = PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
 
-    if (event.getCause() != null) {
-      logger.log(Level.WARNING, "Disconnect cause: {0}", event.getCause().getMessage());
+    if (!loggedIn) {
+      logger.log(Level.WARNING, "Disconnected before completing login. Reason: {0}", reason);
     } else {
-      logger.log(Level.WARNING, "Disconnected: {0}", reason);
-
+      logger.log(Level.WARNING, "Disconnected after login. Reason: {0}", reason);
     }
+
+    if (event.getCause() != null) {
+      logger.log(Level.WARNING, "Disconnect cause: " + event.getCause().getMessage(), event.getCause());
+    }
+
+    loggedIn = false;
   }
 }

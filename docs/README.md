@@ -45,7 +45,7 @@ Support for additional versions may be added in future releases.
 
 Download the latest version from the official releases page:
 
-**[LambdaAttackPlus Releases](https://git.zelius.top/Lambda/LambdaAttackPlus/releases)**
+**[LambdaAttackPlus Releases](https://github.com/katei32/LambdaAttackPlus/releases)**
 
 ## Building from Source
 
@@ -54,7 +54,7 @@ LambdaAttackPlus uses Gradle Wrapper, so you don't need to install Gradle manual
 ### 1. Clone the repository
 
 ```bash
-git clone https://git.zelius.top/Lambda/LambdaAttackPlus.git
+git clone https://github.com/katei32/LambdaAttackPlus.git
 cd LambdaAttackPlus
 ```
 

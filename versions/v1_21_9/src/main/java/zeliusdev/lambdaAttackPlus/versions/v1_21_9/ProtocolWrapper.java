@@ -47,7 +47,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
   @Override
   public GameVersion getGameVersion() {
-    return GameVersion.VERSION_1_21_11;
+    return GameVersion.VERSION_1_21_9;
   }
 
   @Override
@@ -79,14 +79,14 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
           proxy.getPort());
 
       ProxyInfo proxyInfo = new ProxyInfo(
-          ProxyInfo.Type.SOCKS5,
+          ProxyInfo.Type.SOCKS4,
           address);
 
       factory.setProxy(proxyInfo);
 
       logger.log(
           Level.INFO,
-          "[{0}] Using SOCKS5 proxy {1}:{2}",
+          "[{0}] Using SOCKS4 proxy {1}:{2}",
           new Object[] {
               profile.getName(),
               proxy.getHost(),

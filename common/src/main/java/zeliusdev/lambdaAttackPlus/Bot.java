@@ -3,13 +3,18 @@ package zeliusdev.lambdaAttackPlus;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
 public class Bot {
   public static final char COMMAND_IDENTIFIER = '/';
+  private static final String HASH_CHARACTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
   private final Options options;
 
@@ -64,21 +69,50 @@ public class Bot {
   }
 
   public void startAutoMessage(String message) {
-    List<String> messages = message.lines()
+    List<String> configuredMessages = message.lines()
         .map(String::trim)
         .filter(line -> !line.isEmpty())
         .toList();
-    if (messages.isEmpty() || !autoMessagesStarted.compareAndSet(false, true)) {
+    if (configuredMessages.isEmpty() || !autoMessagesStarted.compareAndSet(false, true)) {
       return;
     }
 
+    List<String> messages = options.appendRandomMessageSuffix
+        ? addUniqueSuffixes(configuredMessages)
+        : configuredMessages;
     int[] nextMessage = { 0 };
     scheduler.scheduleAtFixedRate(() -> {
       if (isOnline()) {
         sendChatMessage(messages.get(nextMessage[0]));
         nextMessage[0] = (nextMessage[0] + 1) % messages.size();
       }
-    }, 0, options.messageIntervalSeconds, TimeUnit.SECONDS);
+    }, options.messageIntervalSeconds, options.messageIntervalSeconds, TimeUnit.SECONDS);
+  }
+
+  private List<String> addUniqueSuffixes(List<String> messages) {
+    List<String> messagesWithSuffixes = new ArrayList<>(messages.size());
+    Set<String> usedSuffixes = new HashSet<>();
+    for (String message : messages) {
+      messagesWithSuffixes.add(message + " #" + createUniqueSuffix(usedSuffixes));
+    }
+    return List.copyOf(messagesWithSuffixes);
+  }
+
+  private String createUniqueSuffix(Set<String> usedSuffixes) {
+    String suffix;
+    do {
+      char[] available = HASH_CHARACTERS.toCharArray();
+      StringBuilder value = new StringBuilder(5);
+      for (int index = 0; index < 5; index++) {
+        int selected = index + ThreadLocalRandom.current().nextInt(available.length - index);
+        char character = available[selected];
+        available[selected] = available[index];
+        available[index] = character;
+        value.append(character);
+      }
+      suffix = value.toString();
+    } while (!usedSuffixes.add(suffix));
+    return suffix;
   }
 
   public boolean isOnline() {

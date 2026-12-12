@@ -1,7 +1,7 @@
 package zeliusdev.lambdaAttackPlus.versions.v26_2;
 
+import zeliusdev.lambdaAttackPlus.SessionLogSupport;
 import java.util.UUID;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.network.Session;
@@ -40,7 +40,6 @@ public class SessionListener extends SessionAdapter {
   public void packetReceived(Session session, Packet packet) {
 
     if (packet instanceof ClientboundLoginPacket) {
-
       loggedIn = true;
       logger.info("Login successful: now in the server.");
 
@@ -58,25 +57,18 @@ public class SessionListener extends SessionAdapter {
     } else if (packet instanceof ClientboundSystemChatPacket chatPacket) {
       Component message = chatPacket.getContent();
       String plainText = PlainTextComponentSerializer.plainText().serialize(message);
-      logger.info("Received message: " + plainText);
+      if (SessionLogSupport.shouldLogChatMessage(plainText)) {
+        logger.info("Received message: " + plainText);
+      }
     }
   }
 
   @Override
   public void disconnected(DisconnectedEvent event) {
-
-    String reason = PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
-
-    if (!loggedIn) {
-      logger.log(Level.WARNING, "Disconnected before completing login. Reason: {0}", reason);
-    } else {
-      logger.log(Level.WARNING, "Disconnected after login. Reason: {0}", reason);
-    }
-
-    if (event.getCause() != null) {
-      logger.log(Level.WARNING, "Disconnect cause: " + event.getCause().getMessage(), event.getCause());
-    }
-
+    String reason = event.getReason() == null
+        ? ""
+        : PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
+    SessionLogSupport.logDisconnect(logger, loggedIn, reason, event.getCause());
     loggedIn = false;
   }
 }

@@ -11,15 +11,33 @@ public class Options {
   public final boolean autoRegister;
   public final String spamMessage;
   public final int messageIntervalSeconds;
+  public final boolean appendRandomMessageSuffix;
+  public final boolean shuffleAccounts;
+  public final boolean shuffleProxies;
 
   public Options(String hostname, int port, int amount, int joinDelayMs,
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage) {
-    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage, 5);
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage, 5, true);
   }
 
   public Options(String hostname, int port, int amount, int joinDelayMs,
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
       int messageIntervalSeconds) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, true);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, appendRandomMessageSuffix, false, false);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix,
+      boolean shuffleAccounts, boolean shuffleProxies) {
     if (hostname == null || hostname.isBlank()) {
       throw new IllegalArgumentException("Host must not be empty");
     }
@@ -55,5 +73,8 @@ public class Options {
     this.autoRegister = autoRegister;
     this.spamMessage = spamMessage == null ? "" : spamMessage.trim();
     this.messageIntervalSeconds = messageIntervalSeconds;
+    this.appendRandomMessageSuffix = appendRandomMessageSuffix;
+    this.shuffleAccounts = shuffleAccounts;
+    this.shuffleProxies = shuffleProxies;
   }
 }

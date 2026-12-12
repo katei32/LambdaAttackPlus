@@ -98,12 +98,20 @@ The amount is limited to 1,000 clients, and the delay between connections can be
 configured to pace a controlled test. Run tests only against servers you own or
 have permission to assess.
 In the GUI, enter one optional chat message per line and choose the interval in
-seconds. Leaving the list blank disables chat messages. The CLI accepts
+seconds. At startup, each bot adds a unique random five-character suffix to
+each configured message line when the option is checked. Leaving the list blank disables chat messages. The CLI accepts
 `--message` and `--message-interval` (seconds).
+Each bot waits one full configured interval after joining before sending its first automatic message.
 Name lists use one Minecraft username per line (3–16 letters, numbers, or
 underscores); blank lines and lines starting with `#` are ignored.
+Account and proxy shuffling are off by default. The GUI provides separate
+checkboxes; the CLI can enable them with `--shuffle-accounts` and
+`--shuffle-proxies`.
 The Console tab accepts `say <message>` and sends the message text from every
 currently connected bot through regular in-game chat.
+Identical incoming chat lines received across bots within 10 seconds appear once
+in the console. Disconnect entries include the server reason and any available
+exception chain and stack trace.
 
 ### Command Line Interface
 

@@ -75,8 +75,12 @@ public class MainGui {
   private JSpinner messageIntervalSpinner;
   private JTextField nameFormatField;
   private JTextArea spamMessagesArea;
+  private JTextField proxyUrlInput;
   private JComboBox<String> versionBox;
   private JCheckBox autoRegisterCheck;
+  private JCheckBox randomSuffixCheck;
+  private JCheckBox shuffleAccountsCheck;
+  private JCheckBox shuffleProxiesCheck;
   private JButton startButton;
   private JButton stopButton;
   private JTextField sayInput;
@@ -106,13 +110,23 @@ public class MainGui {
 
     mainPanel.add(createHeaderPanel(), BorderLayout.NORTH);
 
+    JPanel actionPanel = createActionPanel();
     javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
-    tabs.addTab("Configuración", createConfigPanel());
+    tabs.addTab("Configuración", createSettingsScrollPane(createConfigPanel()));
+    tabs.addTab("Chat", createSettingsScrollPane(createChatSettingsPanel()));
     tabs.addTab("Consola", createConsolePanel());
     mainPanel.add(tabs, BorderLayout.CENTER);
-    mainPanel.add(createActionPanel(), BorderLayout.SOUTH);
+    mainPanel.add(actionPanel, BorderLayout.SOUTH);
 
     return mainPanel;
+  }
+
+  private JScrollPane createSettingsScrollPane(JPanel content) {
+    JScrollPane scrollPane = new JScrollPane(content);
+    scrollPane.setBorder(null);
+    scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    scrollPane.getViewport().setBackground(PANEL_BACKGROUND);
+    return scrollPane;
   }
 
   private JPanel createHeaderPanel() {
@@ -191,24 +205,90 @@ public class MainGui {
     nameFormatField = createStyledTextField("Bot-%d", 15);
     addComponent(panel, nameFormatField, gbc, 1, 5, 1.0);
 
-    addFieldLabel(panel, "Messages (one per line)", gbc, 0, 6);
-    spamMessagesArea = createStyledTextArea();
-    JScrollPane messagesScrollPane = new JScrollPane(spamMessagesArea);
-    messagesScrollPane.setPreferredSize(new Dimension(400, 68));
-    messagesScrollPane.setBorder(BorderFactory.createLineBorder(BORDER, 1, true));
+    addSectionLabel(panel, "PROXIES & ORDER", gbc, 0, 6, 4);
+
+    addFieldLabel(panel, "Proxy list URL", gbc, 0, 7);
+    proxyUrlInput = createStyledTextField("", 35);
+    proxyUrlInput.putClientProperty("JTextField.placeholderText", "https://your-host.example/proxies.txt");
+    proxyUrlInput.setToolTipText("HTTPS endpoint you control, with one host:port proxy per line");
     gbc.gridx = 1;
-    gbc.gridy = 6;
-    gbc.gridwidth = 3;
+    gbc.gridy = 7;
+    gbc.gridwidth = 2;
     gbc.weightx = 1;
-    gbc.fill = GridBagConstraints.BOTH;
+    gbc.fill = GridBagConstraints.HORIZONTAL;
     gbc.insets = new Insets(6, 8, 6, 8);
-    panel.add(messagesScrollPane, gbc);
+    panel.add(proxyUrlInput, gbc);
     gbc.gridwidth = 1;
 
-    addFieldLabel(panel, "Message interval (seconds)", gbc, 0, 7);
-    messageIntervalSpinner = createStyledSpinner(5, 1, 3600, 1);
-    addComponent(panel, messageIntervalSpinner, gbc, 1, 7, 0.35);
+    JButton loadProxyUrlButton = createStyledButton("Load URL", BUTTON_COLOR, false);
+    gbc.gridx = 3;
+    gbc.gridy = 7;
+    gbc.weightx = 0.35;
+    panel.add(loadProxyUrlButton, gbc);
+    loadProxyUrlButton.addActionListener(new LoadProxiesUrlListener(
+        botManager, frame, proxyUrlInput, loadProxyUrlButton, startButton));
 
+    addFieldLabel(panel, "Shuffle accounts", gbc, 0, 8);
+    shuffleAccountsCheck = createStyledCheckBox();
+    shuffleAccountsCheck.setSelected(false);
+    shuffleAccountsCheck.setToolTipText("Randomize the order of account names before connecting");
+    addComponent(panel, shuffleAccountsCheck, gbc, 1, 8, 0.35);
+
+    addFieldLabel(panel, "Shuffle proxies", gbc, 0, 9);
+    shuffleProxiesCheck = createStyledCheckBox();
+    shuffleProxiesCheck.setSelected(false);
+    shuffleProxiesCheck.setToolTipText("Randomize proxy assignment order");
+    addComponent(panel, shuffleProxiesCheck, gbc, 1, 9, 0.35);
+
+    return panel;
+  }
+
+  private JPanel createChatSettingsPanel() {
+    JPanel panel = new JPanel(new GridBagLayout());
+    panel.setBackground(PANEL_BACKGROUND);
+    panel.setBorder(new EmptyBorder(18, 20, 20, 20));
+
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(8, 8, 8, 8);
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.anchor = GridBagConstraints.WEST;
+
+    addSectionLabel(panel, "CHAT MESSAGES", gbc, 0, 0, 2);
+    addFieldLabel(panel, "Messages (one per line)", gbc, 0, 1);
+    spamMessagesArea = createStyledTextArea();
+    JScrollPane messagesScrollPane = new JScrollPane(spamMessagesArea);
+    messagesScrollPane.setPreferredSize(new Dimension(600, 180));
+    messagesScrollPane.setBorder(BorderFactory.createLineBorder(BORDER, 1, true));
+    gbc.gridx = 1;
+    gbc.gridy = 1;
+    gbc.weightx = 1;
+    gbc.weighty = 1;
+    gbc.fill = GridBagConstraints.BOTH;
+    panel.add(messagesScrollPane, gbc);
+    gbc.gridwidth = 1;
+    gbc.weighty = 0;
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+
+    addFieldLabel(panel, "Message interval (seconds)", gbc, 0, 2);
+    messageIntervalSpinner = createStyledSpinner(5, 1, 3600, 1);
+    addComponent(panel, messageIntervalSpinner, gbc, 1, 2, 0.35);
+
+    addFieldLabel(panel, "Random message suffix", gbc, 0, 3);
+    randomSuffixCheck = createStyledCheckBox();
+    randomSuffixCheck.setSelected(true);
+    randomSuffixCheck.setToolTipText("Append a unique random five-character suffix to each configured message");
+    addComponent(panel, randomSuffixCheck, gbc, 1, 3, 0.35);
+
+    JLabel hint = createStyledLabel(
+        "Bots wait one full interval after joining before sending the first message.");
+    gbc.gridx = 0;
+    gbc.gridy = 4;
+    gbc.gridwidth = 2;
+    gbc.weightx = 1;
+    gbc.weighty = 0;
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.insets = new Insets(12, 8, 8, 8);
+    panel.add(hint, gbc);
     return panel;
   }
 
@@ -221,7 +301,7 @@ public class MainGui {
     stopButton = createStyledButton("Stop", STOP_COLOR, false);
     stopButton.setEnabled(false);
     JButton loadNamesButton = createStyledButton("Load Names", BUTTON_COLOR, false);
-    JButton loadProxiesButton = createStyledButton("Load Proxies", BUTTON_COLOR, false);
+    JButton loadProxiesButton = createStyledButton("Load Proxy File", BUTTON_COLOR, false);
 
     JPanel buttonGrid = new JPanel(new java.awt.GridLayout(2, 2, 10, 10));
     buttonGrid.setOpaque(false);
@@ -245,7 +325,7 @@ public class MainGui {
         new LoadNamesListener(botManager, frame, fileChooser, startButton));
 
     loadProxiesButton.addActionListener(
-        new LoadProxiesListener(botManager, frame, fileChooser));
+        new LoadProxiesListener(botManager, frame, fileChooser, startButton));
 
     GridBagConstraints gbc = new GridBagConstraints();
     gbc.gridx = 0;
@@ -274,7 +354,10 @@ public class MainGui {
             GameVersion.findByName((String) versionBox.getSelectedItem()),
             autoRegisterCheck.isSelected(),
             spamMessagesArea.getText(),
-            (int) messageIntervalSpinner.getValue());
+            (int) messageIntervalSpinner.getValue(),
+            randomSuffixCheck.isSelected(),
+            shuffleAccountsCheck.isSelected(),
+            shuffleProxiesCheck.isSelected());
 
         startButton.setEnabled(false);
         stopButton.setEnabled(true);
@@ -394,6 +477,7 @@ public class MainGui {
     logArea.setForeground(LOG_TEXT);
     logArea.setCaretColor(TEXT_PRIMARY);
     logArea.setFont(LOG_FONT);
+    logArea.setToolTipText("Repeated identical chat messages received within 10 seconds are shown once");
     logArea.setBorder(new EmptyBorder(12, 14, 12, 14));
 
     JScrollPane logPane = new JScrollPane(logArea);
@@ -530,7 +614,8 @@ public class MainGui {
     textArea.setCaretColor(TEXT_PRIMARY);
     textArea.setFont(UI_FONT);
     textArea.setBorder(new EmptyBorder(7, 10, 7, 10));
-    textArea.setToolTipText("Enter one chat message per line; the interval is configurable below");
+    textArea.setToolTipText(
+        "One message per line; each bot waits the configured interval after joining before its first message");
     return textArea;
   }
 

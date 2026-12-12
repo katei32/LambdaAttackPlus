@@ -2,34 +2,41 @@ package zeliusdev.lambdaAttackPlus.gui;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
 
+import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 import zeliusdev.lambdaAttackPlus.LambdaAttackPlus;
-import zeliusdev.lambdaAttackPlus.ProxySettings;
 
 public class LoadProxiesListener implements ActionListener {
+
+  private static final long MAX_PROXY_FILE_BYTES = 1_048_576;
 
   private final LambdaAttackPlus botManager;
 
   private final JFrame frame;
 
   private final JFileChooser fileChooser;
+  private final JButton startButton;
 
   public LoadProxiesListener(
       LambdaAttackPlus botManager,
       JFrame frame,
-      JFileChooser fileChooser) {
+      JFileChooser fileChooser,
+      JButton startButton) {
 
     this.botManager = botManager;
     this.frame = frame;
     this.fileChooser = fileChooser;
+    this.startButton = startButton;
   }
 
   @Override
@@ -40,6 +47,7 @@ public class LoadProxiesListener implements ActionListener {
     if (returnVal == JFileChooser.APPROVE_OPTION) {
 
       Path proxyFile = fileChooser.getSelectedFile().toPath();
+      startButton.setEnabled(false);
 
       LambdaAttackPlus.getLogger().log(
           Level.INFO,
@@ -49,25 +57,11 @@ public class LoadProxiesListener implements ActionListener {
       botManager.getThreadPool().submit(() -> {
 
         try {
-
-          List<ProxySettings> proxies = Files.readAllLines(proxyFile).stream()
-              .map(String::trim)
-              .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-              .distinct()
-              .map(line -> {
-                int separator = line.lastIndexOf(':');
-                if (separator < 1 || separator == line.length() - 1) {
-                  throw new IllegalArgumentException("Expected proxy as host:port: " + line);
-                }
-                String host = line.substring(0, separator).trim();
-                int port = Integer.parseInt(line.substring(separator + 1).trim());
-                if (port < 1 || port > 65535) {
-                  throw new IllegalArgumentException("Proxy port out of range: " + line);
-                }
-
-                return new ProxySettings(host, port, "", "");
-              })
-              .collect(Collectors.toList());
+          if (Files.size(proxyFile) > MAX_PROXY_FILE_BYTES) {
+            throw new IllegalArgumentException("Proxy file is larger than 1 MB");
+          }
+          String contents = Files.readString(proxyFile, StandardCharsets.UTF_8);
+          List<zeliusdev.lambdaAttackPlus.ProxySettings> proxies = ProxyListParser.parse(contents);
 
           LambdaAttackPlus.getLogger().log(
               Level.INFO,
@@ -75,6 +69,11 @@ public class LoadProxiesListener implements ActionListener {
               proxies.size());
 
           botManager.setProxies(proxies);
+          SwingUtilities.invokeLater(() -> {
+            startButton.setEnabled(!botManager.isRunning());
+            JOptionPane.showMessageDialog(frame, "Loaded " + proxies.size() + " proxies.",
+                "Proxies loaded", JOptionPane.INFORMATION_MESSAGE);
+          });
 
         } catch (Exception ex) {
 
@@ -82,6 +81,11 @@ public class LoadProxiesListener implements ActionListener {
               Level.SEVERE,
               "Failed to load proxies",
               ex);
+          SwingUtilities.invokeLater(() -> {
+            startButton.setEnabled(!botManager.isRunning());
+            JOptionPane.showMessageDialog(frame, ex.getMessage(), "Invalid proxy list",
+                JOptionPane.WARNING_MESSAGE);
+          });
         }
       });
     }

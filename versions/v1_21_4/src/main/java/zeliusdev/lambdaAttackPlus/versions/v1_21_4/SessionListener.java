@@ -1,8 +1,7 @@
-
 package zeliusdev.lambdaAttackPlus.versions.v1_21_4;
 
+import zeliusdev.lambdaAttackPlus.SessionLogSupport;
 import java.util.UUID;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.network.Session;
@@ -23,6 +22,7 @@ public class SessionListener extends SessionAdapter {
 
   private final Logger logger;
   private final Runnable joinCallback;
+  private volatile boolean loggedIn;
 
   public SessionListener(Logger logger, Runnable joinCallback) {
     this.logger = logger;
@@ -31,6 +31,7 @@ public class SessionListener extends SessionAdapter {
 
   @Override
   public void connected(ConnectedEvent event) {
+    loggedIn = false;
     logger.info("Connected to server");
   }
 
@@ -38,6 +39,7 @@ public class SessionListener extends SessionAdapter {
   public void packetReceived(Session session, Packet packet) {
 
     if (packet instanceof ClientboundLoginPacket) {
+      loggedIn = true;
 
       logger.info("Received login packet");
 
@@ -53,20 +55,18 @@ public class SessionListener extends SessionAdapter {
     } else if (packet instanceof ClientboundSystemChatPacket chatPacket) {
       Component message = chatPacket.getContent();
       String plainText = PlainTextComponentSerializer.plainText().serialize(message);
-      logger.info("Received Message: " + plainText);
+      if (SessionLogSupport.shouldLogChatMessage(plainText)) {
+        logger.info("Received message: " + plainText);
+      }
     }
   }
 
   @Override
   public void disconnected(DisconnectedEvent event) {
-
-    String reason = PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
-
-    if (event.getCause() != null) {
-      logger.log(Level.WARNING, "Disconnect cause: {0}", event.getCause().getMessage());
-    } else {
-      logger.log(Level.WARNING, "Disconnected: {0}", reason);
-
-    }
+    String reason = event.getReason() == null
+        ? ""
+        : PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
+    SessionLogSupport.logDisconnect(logger, loggedIn, reason, event.getCause());
+    loggedIn = false;
   }
 }

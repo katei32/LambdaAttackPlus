@@ -24,6 +24,8 @@ public class CommandLineParser {
   private final StringOption nameFormatOption;
 
   private final Option autoRegisterOption;
+  private final Option shuffleAccountsOption;
+  private final Option shuffleProxiesOption;
   private final Option helpOption;
 
   private CommandLine cmd;
@@ -51,7 +53,9 @@ public class CommandLineParser {
             cli.getJoinDelayMs(),
             cli.getBotNameFormat(),
             cli.getGameVersion(),
-            cli.getAutoRegister(), cli.getSpamMessage(), cli.getMessageIntervalSeconds()));
+            cli.getAutoRegister(), cli.getSpamMessage(), cli.getMessageIntervalSeconds(),
+            true,
+            cli.getShuffleAccounts(), cli.getShuffleProxies()));
   }
 
   static void printHelp() {
@@ -99,6 +103,14 @@ public class CommandLineParser {
         "Makes Bots run the /register and /login command after joining with username and password being "
             + LambdaAttackPlus.getProjectName());
     options.addOption(autoRegisterOption);
+
+    shuffleAccountsOption = new Option(null, "shuffle-accounts", false,
+        "Randomize the account order before connecting");
+    options.addOption(shuffleAccountsOption);
+
+    shuffleProxiesOption = new Option(null, "shuffle-proxies", false,
+        "Randomize proxy assignment order");
+    options.addOption(shuffleProxiesOption);
 
     helpOption = new Option(null, "help", false, "Displays this help page");
     options.addOption(helpOption);
@@ -157,6 +169,14 @@ public class CommandLineParser {
 
   private boolean getAutoRegister() {
     return cmd.hasOption(autoRegisterOption.getOpt());
+  }
+
+  private boolean getShuffleAccounts() {
+    return cmd.hasOption(shuffleAccountsOption.getLongOpt());
+  }
+
+  private boolean getShuffleProxies() {
+    return cmd.hasOption(shuffleProxiesOption.getLongOpt());
   }
 
   private static class TypedOption<T> {

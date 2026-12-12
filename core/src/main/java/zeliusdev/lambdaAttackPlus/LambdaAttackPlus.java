@@ -1,6 +1,7 @@
 package zeliusdev.lambdaAttackPlus;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,24 +60,37 @@ public class LambdaAttackPlus {
 
     LOGGER.info("Starting bots...");
     List<String> loadedNames = names;
-    List<ProxySettings> loadedProxies = proxies;
+    List<String> usernames = new ArrayList<>();
+    if (loadedNames == null) {
+      for (int i = 0; i < options.amount; i++) {
+        usernames.add(String.format(options.botNameFormat, i));
+      }
+    } else {
+      usernames.addAll(loadedNames);
+      if (loadedNames.size() < options.amount) {
+        LOGGER.warning("Amount is higher than the name list size; using all loaded names");
+      }
+    }
+    if (options.shuffleAccounts) {
+      Collections.shuffle(usernames);
+    }
+    if (usernames.size() > options.amount) {
+      usernames = new ArrayList<>(usernames.subList(0, options.amount));
+    }
 
-    for (int i = 0; i < options.amount; i++) {
+    List<ProxySettings> loadedProxies = proxies == null
+        ? new ArrayList<>()
+        : new ArrayList<>(proxies);
+    if (options.shuffleProxies) {
+      Collections.shuffle(loadedProxies);
+    }
+
+    for (int i = 0; i < usernames.size(); i++) {
       if (!running) {
         break;
       }
 
-      String username = String.format(options.botNameFormat, i);
-
-      if (loadedNames != null) {
-        if (i >= loadedNames.size()) {
-          LOGGER.warning(
-              "Amount is higher than the name list size. Limiting amount size now...");
-          break;
-        }
-
-        username = loadedNames.get(i);
-      }
+      String username = usernames.get(i);
 
       LOGGER.log(
           java.util.logging.Level.INFO,

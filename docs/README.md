@@ -11,6 +11,7 @@
 - Configurable server address and port
 - Customizable bot name format or name list
 - Integrated LogPanel to monitor errors and connection events
+- Optional rotating chat messages, configured one per line
 - Support for Spigot and Paper servers
 - Graceful bot disconnection after testing
 - Automatic registration and login on cracked servers
@@ -93,6 +94,16 @@ java -jar LambdaAttackPlus-1.0.0.jar
 ```
 
 The graphical interface allows you to configure and manage bot connections.
+The amount is limited to 1,000 clients, and the delay between connections can be
+configured to pace a controlled test. Run tests only against servers you own or
+have permission to assess.
+In the GUI, enter one optional chat message per line and choose the interval in
+seconds. Leaving the list blank disables chat messages. The CLI accepts
+`--message` and `--message-interval` (seconds).
+Name lists use one Minecraft username per line (3–16 letters, numbers, or
+underscores); blank lines and lines starting with `#` are ignored.
+The Console tab accepts `say <message>` and sends the message text from every
+currently connected bot through regular in-game chat.
 
 ### Command Line Interface
 

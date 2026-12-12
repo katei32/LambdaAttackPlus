@@ -9,6 +9,8 @@ import javax.swing.SwingUtilities;
 
 public class LogHandler extends Handler {
 
+  private static final int MAX_LOG_CHARACTERS = 200_000;
+
   private final JTextArea logArea;
   private final Formatter formatter = new LogFormatter();
 
@@ -18,8 +20,22 @@ public class LogHandler extends Handler {
 
   @Override
   public void publish(LogRecord record) {
+    if (!isLoggable(record)) {
+      return;
+    }
     String formatted = formatter.format(record);
-    SwingUtilities.invokeLater(() -> logArea.append(formatted));
+    SwingUtilities.invokeLater(() -> {
+      logArea.append(formatted);
+      int excess = logArea.getDocument().getLength() - MAX_LOG_CHARACTERS;
+      if (excess > 0) {
+        try {
+          logArea.getDocument().remove(0, excess);
+        } catch (javax.swing.text.BadLocationException ignored) {
+          // The document may have changed between measuring and trimming.
+        }
+      }
+      logArea.setCaretPosition(logArea.getDocument().getLength());
+    });
   }
 
   @Override

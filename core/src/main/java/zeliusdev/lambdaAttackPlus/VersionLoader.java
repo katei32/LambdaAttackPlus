@@ -7,14 +7,24 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class VersionLoader {
+
+  private static final Map<GameVersion, ProtocolProvider> PROVIDERS = new ConcurrentHashMap<>();
 
   private VersionLoader() {
   }
 
   public static ProtocolProvider load(GameVersion version) {
+    if (version == null) {
+      throw new IllegalArgumentException("Game version is required");
+    }
+    return PROVIDERS.computeIfAbsent(version, VersionLoader::loadProvider);
+  }
 
+  private static ProtocolProvider loadProvider(GameVersion version) {
     try {
       File jar = getJar(version);
 

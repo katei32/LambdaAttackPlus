@@ -28,7 +28,7 @@ public class Main {
     CommandLineParser.ParseResult result;
     try {
       result = CommandLineParser.parse(args);
-    } catch (ParseException e) {
+    } catch (ParseException | IllegalArgumentException e) {
       System.out.println(e.getMessage());
       CommandLineParser.printHelp();
       return;

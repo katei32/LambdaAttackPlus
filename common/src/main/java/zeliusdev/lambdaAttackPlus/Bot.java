@@ -4,6 +4,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
 public class Bot {
@@ -22,6 +24,7 @@ public class Bot {
   private float food = -1;
 
   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+  private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
 
   public Bot(Options options, UniversalProtocol account) {
     this.options = options;
@@ -49,9 +52,7 @@ public class Bot {
           .execute(() -> sendCommandMessage("/login " + password));
     }
 
-    if (!options.spamMessage.isEmpty()) {
-      startAutoMessage(options.spamMessage);
-    }
+    startAutoMessage(options.spamMessage);
   }
 
   public void sendCommandMessage(String message) {
@@ -63,11 +64,21 @@ public class Bot {
   }
 
   public void startAutoMessage(String message) {
+    List<String> messages = message.lines()
+        .map(String::trim)
+        .filter(line -> !line.isEmpty())
+        .toList();
+    if (messages.isEmpty() || !autoMessagesStarted.compareAndSet(false, true)) {
+      return;
+    }
+
+    int[] nextMessage = { 0 };
     scheduler.scheduleAtFixedRate(() -> {
       if (isOnline()) {
-        sendChatMessage(message);
+        sendChatMessage(messages.get(nextMessage[0]));
+        nextMessage[0] = (nextMessage[0] + 1) % messages.size();
       }
-    }, 0, 5, TimeUnit.SECONDS);
+    }, 0, options.messageIntervalSeconds, TimeUnit.SECONDS);
   }
 
   public boolean isOnline() {

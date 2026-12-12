@@ -10,16 +10,50 @@ public class Options {
   public final GameVersion gameVersion;
   public final boolean autoRegister;
   public final String spamMessage;
+  public final int messageIntervalSeconds;
 
   public Options(String hostname, int port, int amount, int joinDelayMs,
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage) {
-    this.hostname = hostname;
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage, 5);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds) {
+    if (hostname == null || hostname.isBlank()) {
+      throw new IllegalArgumentException("Host must not be empty");
+    }
+    if (port < 1 || port > 65535) {
+      throw new IllegalArgumentException("Port must be between 1 and 65535");
+    }
+    if (amount < 1 || amount > 1000) {
+      throw new IllegalArgumentException("Amount must be between 1 and 1000");
+    }
+    if (joinDelayMs < 0 || joinDelayMs > 60000) {
+      throw new IllegalArgumentException("Delay must be between 0 and 60000 ms");
+    }
+    if (botNameFormat == null || !botNameFormat.contains("%d")) {
+      throw new IllegalArgumentException("Name format must include %d");
+    }
+    try {
+      String.format(botNameFormat, 0);
+    } catch (RuntimeException ex) {
+      throw new IllegalArgumentException("Invalid bot name format", ex);
+    }
+    if (gameVersion == null) {
+      throw new IllegalArgumentException("A game version is required");
+    }
+    if (messageIntervalSeconds < 1 || messageIntervalSeconds > 3600) {
+      throw new IllegalArgumentException("Message interval must be between 1 and 3600 seconds");
+    }
+    this.hostname = hostname.trim();
     this.port = port;
     this.amount = amount;
     this.joinDelayMs = joinDelayMs;
     this.botNameFormat = botNameFormat;
     this.gameVersion = gameVersion;
     this.autoRegister = autoRegister;
-    this.spamMessage = spamMessage;
+    this.spamMessage = spamMessage == null ? "" : spamMessage.trim();
+    this.messageIntervalSeconds = messageIntervalSeconds;
   }
 }

@@ -2,24 +2,17 @@ package zeliusdev.lambdaAttackPlus.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.RenderingHints;
-import java.net.URI;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.logging.Level;
 
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -27,6 +20,7 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
@@ -48,8 +42,6 @@ import zeliusdev.lambdaAttackPlus.Options;
 import zeliusdev.lambdaAttackPlus.loggin.LogHandler;
 
 public class MainGui {
-
-  private static final String REPOSITORY_URL = "https://git.zelius.top/Lambda/LambdaAttackPlus";
 
   private static final Color BACKGROUND = new Color(18, 18, 21);
   private static final Color PANEL_BACKGROUND = new Color(24, 24, 29);
@@ -80,10 +72,15 @@ public class MainGui {
   private JTextField portInput;
   private JSpinner delaySpinner;
   private JSpinner amountSpinner;
+  private JSpinner messageIntervalSpinner;
   private JTextField nameFormatField;
-  private JTextField spamMessageField;
+  private JTextArea spamMessagesArea;
   private JComboBox<String> versionBox;
   private JCheckBox autoRegisterCheck;
+  private JButton startButton;
+  private JButton stopButton;
+  private JTextField sayInput;
+  private JButton sayButton;
 
   public MainGui(LambdaAttackPlus botManager) {
     this.botManager = botManager;
@@ -109,19 +106,17 @@ public class MainGui {
 
     mainPanel.add(createHeaderPanel(), BorderLayout.NORTH);
 
-    JPanel centerPanel = new JPanel(new BorderLayout(0, 16));
-    centerPanel.setOpaque(false);
-    centerPanel.add(createConfigPanel(), BorderLayout.NORTH);
-    centerPanel.add(createActionPanel(), BorderLayout.CENTER);
-
-    mainPanel.add(centerPanel, BorderLayout.CENTER);
-    mainPanel.add(createBottomPanel(), BorderLayout.SOUTH);
+    javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
+    tabs.addTab("Configuración", createConfigPanel());
+    tabs.addTab("Consola", createConsolePanel());
+    mainPanel.add(tabs, BorderLayout.CENTER);
+    mainPanel.add(createActionPanel(), BorderLayout.SOUTH);
 
     return mainPanel;
   }
 
   private JPanel createHeaderPanel() {
-    JPanel header = new JPanel(new BorderLayout());
+    JPanel header = new JPanel(new BorderLayout(14, 0));
     header.setOpaque(false);
     header.setBorder(new EmptyBorder(0, 2, 2, 2));
 
@@ -141,7 +136,7 @@ public class MainGui {
     titlePanel.add(title, gbc);
 
     gbc.gridy = 1;
-    JLabel subtitle = new JLabel("Bot attack tool");
+    JLabel subtitle = new JLabel("Controlled server connection testing");
     subtitle.setFont(UI_FONT_SMALL);
     subtitle.setForeground(TEXT_SECONDARY);
     titlePanel.add(subtitle, gbc);
@@ -196,9 +191,23 @@ public class MainGui {
     nameFormatField = createStyledTextField("Bot-%d", 15);
     addComponent(panel, nameFormatField, gbc, 1, 5, 1.0);
 
-    addFieldLabel(panel, "Message", gbc, 2, 5);
-    spamMessageField = createStyledTextField("LambdaAttackPlus on Top!", 20);
-    addComponent(panel, spamMessageField, gbc, 3, 5, 0.45);
+    addFieldLabel(panel, "Messages (one per line)", gbc, 0, 6);
+    spamMessagesArea = createStyledTextArea();
+    JScrollPane messagesScrollPane = new JScrollPane(spamMessagesArea);
+    messagesScrollPane.setPreferredSize(new Dimension(400, 68));
+    messagesScrollPane.setBorder(BorderFactory.createLineBorder(BORDER, 1, true));
+    gbc.gridx = 1;
+    gbc.gridy = 6;
+    gbc.gridwidth = 3;
+    gbc.weightx = 1;
+    gbc.fill = GridBagConstraints.BOTH;
+    gbc.insets = new Insets(6, 8, 6, 8);
+    panel.add(messagesScrollPane, gbc);
+    gbc.gridwidth = 1;
+
+    addFieldLabel(panel, "Message interval (seconds)", gbc, 0, 7);
+    messageIntervalSpinner = createStyledSpinner(5, 1, 3600, 1);
+    addComponent(panel, messageIntervalSpinner, gbc, 1, 7, 0.35);
 
     return panel;
   }
@@ -208,42 +217,45 @@ public class MainGui {
     panel.setOpaque(false);
     panel.setBorder(new EmptyBorder(0, 0, 0, 0));
 
-    GridBagConstraints gbc = new GridBagConstraints();
-    gbc.insets = new Insets(0, 5, 0, 5);
-    gbc.fill = GridBagConstraints.HORIZONTAL;
-    gbc.weightx = 1.0;
-
-    JButton startButton = createStyledButton("Start", START_COLOR, true);
-    JButton stopButton = createStyledButton("Stop", STOP_COLOR, false);
+    startButton = createStyledButton("Start test", START_COLOR, true);
+    stopButton = createStyledButton("Stop", STOP_COLOR, false);
+    stopButton.setEnabled(false);
     JButton loadNamesButton = createStyledButton("Load Names", BUTTON_COLOR, false);
     JButton loadProxiesButton = createStyledButton("Load Proxies", BUTTON_COLOR, false);
 
+    JPanel buttonGrid = new JPanel(new java.awt.GridLayout(2, 2, 10, 10));
+    buttonGrid.setOpaque(false);
+    Dimension buttonGridSize = new Dimension(390, 106);
+    buttonGrid.setPreferredSize(buttonGridSize);
+    buttonGrid.setMinimumSize(buttonGridSize);
+    buttonGrid.setMaximumSize(buttonGridSize);
+    buttonGrid.add(startButton);
+    buttonGrid.add(stopButton);
+    buttonGrid.add(loadNamesButton);
+    buttonGrid.add(loadProxiesButton);
+
     JFileChooser fileChooser = new JFileChooser();
-    fileChooser.addChoosableFileFilter(
-        new FileNameExtensionFilter("Text Files (*.txt)", "txt"));
+    fileChooser.setAcceptAllFileFilterUsed(false);
+    FileNameExtensionFilter textFileFilter =
+        new FileNameExtensionFilter("Text Files (*.txt)", "txt");
+    fileChooser.addChoosableFileFilter(textFileFilter);
+    fileChooser.setFileFilter(textFileFilter);
 
     loadNamesButton.addActionListener(
-        new LoadNamesListener(botManager, frame, fileChooser));
+        new LoadNamesListener(botManager, frame, fileChooser, startButton));
 
     loadProxiesButton.addActionListener(
         new LoadProxiesListener(botManager, frame, fileChooser));
 
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.gridx = 0;
     gbc.gridy = 0;
-
-    gbc.gridx = 0;
-    panel.add(startButton, gbc);
-
-    gbc.gridx = 1;
-    panel.add(stopButton, gbc);
-
-    gbc.gridy = 1;
-    gbc.insets = new Insets(10, 5, 0, 5);
-
-    gbc.gridx = 0;
-    panel.add(loadNamesButton, gbc);
-
-    gbc.gridx = 1;
-    panel.add(loadProxiesButton, gbc);
+    gbc.weightx = 0;
+    gbc.weighty = 0;
+    gbc.fill = GridBagConstraints.NONE;
+    gbc.anchor = GridBagConstraints.CENTER;
+    gbc.insets = new Insets(0, 5, 0, 5);
+    panel.add(buttonGrid, gbc);
 
     startButton.addActionListener(action -> {
       if (hostInput == null || portInput == null) {
@@ -261,36 +273,116 @@ public class MainGui {
             nameFormatField.getText(),
             GameVersion.findByName((String) versionBox.getSelectedItem()),
             autoRegisterCheck.isSelected(),
-            spamMessageField.getText());
+            spamMessagesArea.getText(),
+            (int) messageIntervalSpinner.getValue());
 
+        startButton.setEnabled(false);
+        stopButton.setEnabled(true);
         botManager.getThreadPool().submit(() -> {
           try {
             botManager.start(options);
           } catch (Exception ex) {
-            LambdaAttackPlus.getLogger().log(
-                Level.INFO,
-                ex.getMessage(),
-                ex);
+            LambdaAttackPlus.getLogger().log(Level.WARNING, ex.getMessage(), ex);
+          } finally {
+            javax.swing.SwingUtilities.invokeLater(() -> {
+              startButton.setEnabled(!botManager.isRunning());
+              stopButton.setEnabled(botManager.isRunning());
+            });
           }
         });
-      } catch (NumberFormatException ex) {
-        LambdaAttackPlus.getLogger().warning("Invalid port number");
+      } catch (IllegalArgumentException ex) {
+        JOptionPane.showMessageDialog(frame, ex.getMessage(), "Invalid settings",
+            JOptionPane.WARNING_MESSAGE);
       }
     });
 
-    stopButton.addActionListener(action -> botManager.stop());
+    stopButton.addActionListener(action -> {
+      stopButton.setEnabled(false);
+      botManager.getThreadPool().submit(() -> {
+        botManager.stop();
+        javax.swing.SwingUtilities.invokeLater(() -> startButton.setEnabled(true));
+      });
+    });
 
     return panel;
   }
 
-  private JPanel createBottomPanel() {
-    JPanel bottomPanel = new JPanel(new BorderLayout(0, 12));
-    bottomPanel.setOpaque(false);
+  private JPanel createConsolePanel() {
+    JPanel consolePanel = new JPanel(new BorderLayout(0, 12));
+    consolePanel.setOpaque(false);
 
-    bottomPanel.add(createLogPanel(), BorderLayout.CENTER);
-    bottomPanel.add(createFooterPanel(), BorderLayout.SOUTH);
+    consolePanel.setBorder(new EmptyBorder(12, 8, 4, 8));
+    consolePanel.add(createLogPanel(), BorderLayout.CENTER);
+    consolePanel.add(createSayPanel(), BorderLayout.SOUTH);
 
-    return bottomPanel;
+    return consolePanel;
+  }
+
+  private JPanel createSayPanel() {
+    JPanel panel = new JPanel(new BorderLayout(10, 0));
+    panel.setOpaque(false);
+
+    JLabel label = createStyledLabel("Chat command");
+    sayInput = createStyledTextField("", 35);
+    sayInput.putClientProperty("JTextField.placeholderText", "say <mensaje>");
+    sayInput.setToolTipText("Escribe say <mensaje>; los bots enviarán el texto por chat");
+    sayButton = createStyledButton("Say", START_COLOR, true);
+    Dimension buttonSize = new Dimension(100, 42);
+    sayButton.setMinimumSize(buttonSize);
+    sayButton.setPreferredSize(buttonSize);
+    sayButton.setMaximumSize(buttonSize);
+
+    panel.add(label, BorderLayout.WEST);
+    panel.add(sayInput, BorderLayout.CENTER);
+    panel.add(sayButton, BorderLayout.EAST);
+    sayButton.addActionListener(event -> sendSayCommand());
+    sayInput.addActionListener(event -> sendSayCommand());
+    return panel;
+  }
+
+  private void sendSayCommand() {
+    String command = sayInput.getText().strip();
+    int separator = 0;
+    while (separator < command.length() && !Character.isWhitespace(command.charAt(separator))) {
+      separator++;
+    }
+    if (separator == command.length()
+        || !command.substring(0, separator).equalsIgnoreCase("say")) {
+      JOptionPane.showMessageDialog(frame, "Usa el formato: say <mensaje>",
+          "Comando inválido", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+
+    String message = command.substring(separator).strip();
+    if (message.isEmpty()) {
+      JOptionPane.showMessageDialog(frame, "Escribe un mensaje después de say.",
+          "Mensaje vacío", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+
+    sayButton.setEnabled(false);
+    botManager.getThreadPool().submit(() -> {
+      try {
+        int sentCount = botManager.sendSayToConnectedBots(message);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+          if (sentCount > 0) {
+            sayInput.setText("");
+          }
+          sayButton.setEnabled(true);
+          if (sentCount == 0) {
+            JOptionPane.showMessageDialog(frame, "No hay bots conectados para enviar el mensaje.",
+                "Sin bots conectados", JOptionPane.INFORMATION_MESSAGE);
+          }
+        });
+      } catch (RuntimeException ex) {
+        LambdaAttackPlus.getLogger().log(Level.WARNING, "Could not send say message", ex);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+          sayButton.setEnabled(true);
+          JOptionPane.showMessageDialog(frame, ex.getMessage(), "Error al enviar",
+              JOptionPane.WARNING_MESSAGE);
+        });
+      }
+    });
   }
 
   private JScrollPane createLogPanel() {
@@ -319,59 +411,6 @@ public class MainGui {
     LambdaAttackPlus.getLogger().addHandler(new LogHandler(logArea));
 
     return logPane;
-  }
-
-  private JPanel createFooterPanel() {
-    JPanel footer = new JPanel(new BorderLayout());
-    footer.setOpaque(false);
-    footer.setBorder(new EmptyBorder(2, 2, 0, 2));
-
-    JLabel repositoryLink = new JLabel(
-        "git.zelius.top/Lambda/LambdaAttackPlus",
-        new GitIcon(),
-        SwingConstants.LEFT);
-
-    repositoryLink.setFont(UI_FONT_SMALL);
-    repositoryLink.setForeground(TEXT_SECONDARY);
-    repositoryLink.setIconTextGap(8);
-    repositoryLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    repositoryLink.setToolTipText(REPOSITORY_URL);
-
-    repositoryLink.addMouseListener(new java.awt.event.MouseAdapter() {
-      @Override
-      public void mouseEntered(java.awt.event.MouseEvent event) {
-        repositoryLink.setForeground(TEXT_PRIMARY);
-      }
-
-      @Override
-      public void mouseExited(java.awt.event.MouseEvent event) {
-        repositoryLink.setForeground(TEXT_SECONDARY);
-      }
-
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent event) {
-        openRepository();
-      }
-    });
-
-    footer.add(repositoryLink, BorderLayout.WEST);
-    return footer;
-  }
-
-  private void openRepository() {
-    try {
-      if (Desktop.isDesktopSupported()) {
-        Desktop.getDesktop().browse(URI.create(REPOSITORY_URL));
-      } else {
-        LambdaAttackPlus.getLogger().warning(
-            "Desktop browsing is not supported on this system");
-      }
-    } catch (Exception ex) {
-      LambdaAttackPlus.getLogger().log(
-          Level.WARNING,
-          "Could not open repository URL",
-          ex);
-    }
   }
 
   private void addSectionLabel(
@@ -482,6 +521,19 @@ public class MainGui {
     return checkBox;
   }
 
+  private JTextArea createStyledTextArea() {
+    JTextArea textArea = new JTextArea(3, 30);
+    textArea.setLineWrap(true);
+    textArea.setWrapStyleWord(true);
+    textArea.setBackground(FIELD_BACKGROUND);
+    textArea.setForeground(TEXT_PRIMARY);
+    textArea.setCaretColor(TEXT_PRIMARY);
+    textArea.setFont(UI_FONT);
+    textArea.setBorder(new EmptyBorder(7, 10, 7, 10));
+    textArea.setToolTipText("Enter one chat message per line; the interval is configurable below");
+    return textArea;
+  }
+
   private JComboBox<String> createStyledComboBox() {
     JComboBox<String> comboBox = new JComboBox<>();
     comboBox.setBackground(FIELD_BACKGROUND);
@@ -499,6 +551,10 @@ public class MainGui {
       boolean primary) {
 
     JButton button = new JButton(text);
+    Dimension buttonSize = new Dimension(170, 48);
+    button.setMinimumSize(buttonSize);
+    button.setPreferredSize(new Dimension(190, 48));
+    button.setMaximumSize(new Dimension(190, 48));
     button.setFont(UI_FONT_BOLD);
     button.setForeground(TEXT_PRIMARY);
     button.setBackground(baseColor);
@@ -591,51 +647,4 @@ public class MainGui {
     }
   }
 
-  /**
-   * Small vector recreation of the Git logo, drawn without external assets.
-   */
-  private static class GitIcon implements Icon {
-
-    private static final Color GIT_ORANGE = new Color(240, 80, 50);
-
-    @Override
-    public int getIconWidth() {
-      return 18;
-    }
-
-    @Override
-    public int getIconHeight() {
-      return 18;
-    }
-
-    @Override
-    public void paintIcon(
-        java.awt.Component component,
-        Graphics graphics,
-        int x,
-        int y) {
-
-      Graphics2D g2 = (Graphics2D) graphics.create();
-      g2.setRenderingHint(
-          RenderingHints.KEY_ANTIALIASING,
-          RenderingHints.VALUE_ANTIALIAS_ON);
-
-      g2.translate(x + 9, y + 9);
-      g2.rotate(Math.PI / 4);
-
-      g2.setColor(GIT_ORANGE);
-      g2.fillRoundRect(-6, -6, 12, 12, 2, 2);
-
-      g2.setColor(Color.WHITE);
-      g2.setStroke(new java.awt.BasicStroke(1.4f));
-      g2.drawLine(-2, -3, 2, 3);
-      g2.drawLine(-2, -3, 2, -3);
-
-      g2.fillOval(-4, -5, 4, 4);
-      g2.fillOval(0, 1, 4, 4);
-      g2.fillOval(0, -5, 4, 4);
-
-      g2.dispose();
-    }
-  }
 }

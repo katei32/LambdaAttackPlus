@@ -20,6 +20,7 @@ public class CommandLineParser {
 
   private final IntOption amountOption;
   private final IntOption joinDelayOption;
+  private final IntOption messageIntervalOption;
   private final StringOption nameFormatOption;
 
   private final Option autoRegisterOption;
@@ -50,7 +51,7 @@ public class CommandLineParser {
             cli.getJoinDelayMs(),
             cli.getBotNameFormat(),
             cli.getGameVersion(),
-            cli.getAutoRegister(), cli.getSpamMessage()));
+            cli.getAutoRegister(), cli.getSpamMessage(), cli.getMessageIntervalSeconds()));
   }
 
   static void printHelp() {
@@ -81,8 +82,13 @@ public class CommandLineParser {
     options.addOption(nameFormatOption.option);
 
     SpamMessageOption = new StringOption(
-        new Option("m", "message", true, "The spamm message to send to. Defaults to LambdaAttackPlus on Top!"),
-        "LambdaAttackPlus on Top!");
+        new Option("m", "message", true, "Optional chat message to send after joining. Disabled by default"),
+        "");
+    options.addOption(SpamMessageOption.option);
+
+    messageIntervalOption = new IntOption(new Option("i", "message-interval", true,
+        "Interval between rotating chat messages in seconds. Defaults to 5"), 5);
+    options.addOption(messageIntervalOption.option);
 
     versionOption = new StringOption(
         new Option("v", "version", true, "The Minecraft version of the server to connect to. Defaults to 1.21.11"),
@@ -121,6 +127,10 @@ public class CommandLineParser {
 
   private int getJoinDelayMs() throws ParseException {
     return joinDelayOption.get(cmd);
+  }
+
+  private int getMessageIntervalSeconds() throws ParseException {
+    return messageIntervalOption.get(cmd);
   }
 
   private String getBotNameFormat() throws ParseException {

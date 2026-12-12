@@ -50,14 +50,20 @@ public class LoadProxiesListener implements ActionListener {
 
         try {
 
-          List<ProxySettings> proxies = Files.lines(proxyFile)
+          List<ProxySettings> proxies = Files.readAllLines(proxyFile).stream()
+              .map(String::trim)
+              .filter(line -> !line.isEmpty() && !line.startsWith("#"))
               .distinct()
               .map(line -> {
-
-                String[] parts = line.trim().split(":");
-
-                String host = parts[0];
-                int port = Integer.parseInt(parts[1]);
+                int separator = line.lastIndexOf(':');
+                if (separator < 1 || separator == line.length() - 1) {
+                  throw new IllegalArgumentException("Expected proxy as host:port: " + line);
+                }
+                String host = line.substring(0, separator).trim();
+                int port = Integer.parseInt(line.substring(separator + 1).trim());
+                if (port < 1 || port > 65535) {
+                  throw new IllegalArgumentException("Proxy port out of range: " + line);
+                }
 
                 return new ProxySettings(host, port, "", "");
               })

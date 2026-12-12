@@ -26,31 +26,56 @@ public class LambdaAttackPlus {
     return instance;
   }
 
-  private boolean running = false;
+  private volatile boolean running = false;
 
-  private List<ProxySettings> proxies;
+  private volatile List<ProxySettings> proxies;
 
-  private List<String> names;
+  private volatile List<String> names;
   private final List<Bot> clients = new ArrayList<>();
   private final ExecutorService threadPool = Executors.newFixedThreadPool(2);
 
   public void start(Options options) {
-    running = true;
+    if (options == null) {
+      throw new IllegalArgumentException("Options are required");
+    }
+    synchronized (this) {
+      if (running) {
+        LOGGER.warning("A run is already active");
+        return;
+      }
+      clients.removeIf(Bot::isTerminated);
+      running = true;
+    }
+
+    try {
+      startRun(options);
+    } catch (RuntimeException ex) {
+      running = false;
+      throw ex;
+    }
+  }
+
+  private void startRun(Options options) {
 
     LOGGER.info("Starting bots...");
+    List<String> loadedNames = names;
+    List<ProxySettings> loadedProxies = proxies;
 
     for (int i = 0; i < options.amount; i++) {
+      if (!running) {
+        break;
+      }
 
       String username = String.format(options.botNameFormat, i);
 
-      if (names != null) {
-        if (i >= names.size()) {
+      if (loadedNames != null) {
+        if (i >= loadedNames.size()) {
           LOGGER.warning(
               "Amount is higher than the name list size. Limiting amount size now...");
           break;
         }
 
-        username = names.get(i);
+        username = loadedNames.get(i);
       }
 
       LOGGER.log(
@@ -58,13 +83,16 @@ public class LambdaAttackPlus {
           "Creating bot {0}",
           username);
 
-      UniversalProtocol account = authenticate(
-          options.gameVersion,
-          username,
-          "");
+      UniversalProtocol account;
+      try {
+        account = authenticate(options.gameVersion, username, "");
+      } catch (RuntimeException ex) {
+        LOGGER.log(Level.WARNING, "Could not create bot " + username, ex);
+        continue;
+      }
 
-      if (proxies != null && !proxies.isEmpty()) {
-        ProxySettings proxy = proxies.get(i % proxies.size());
+      if (loadedProxies != null && !loadedProxies.isEmpty()) {
+        ProxySettings proxy = loadedProxies.get(i % loadedProxies.size());
 
         account.setProxy(proxy);
 
@@ -80,7 +108,13 @@ public class LambdaAttackPlus {
 
       Bot bot = new Bot(options, account);
 
-      clients.add(bot);
+      synchronized (this) {
+        if (!running) {
+          bot.disconnect();
+          break;
+        }
+        clients.add(bot);
+      }
 
       LOGGER.log(
           java.util.logging.Level.INFO,
@@ -90,7 +124,11 @@ public class LambdaAttackPlus {
 
     LOGGER.info("All bots created. Starting connections...");
 
-    for (Bot client : clients) {
+    List<Bot> runClients;
+    synchronized (this) {
+      runClients = List.copyOf(clients);
+    }
+    for (Bot client : runClients) {
 
       if (!running) {
         break;
@@ -103,16 +141,27 @@ public class LambdaAttackPlus {
         return;
       }
 
+      if (!running) {
+        break;
+      }
+
       LOGGER.log(
           java.util.logging.Level.INFO,
           "Calling connect() for {0}",
           client.getGameProfile().getName());
 
-      client.connect(
-          options.hostname,
-          options.port);
+      try {
+        client.connect(options.hostname, options.port);
+      } catch (RuntimeException ex) {
+        LOGGER.log(Level.WARNING, "Connection failed for " + client.getGameProfile().getName(), ex);
+      }
     }
 
+    synchronized (this) {
+      if (clients.isEmpty()) {
+        running = false;
+      }
+    }
     LOGGER.info("Start finished");
   }
 
@@ -130,12 +179,15 @@ public class LambdaAttackPlus {
   }
 
   public void setProxies(List<ProxySettings> proxies) {
-    this.proxies = proxies;
+    this.proxies = proxies == null ? null : List.copyOf(proxies);
 
   }
 
   public void setNames(List<String> names) {
-    this.names = names;
+    if (names != null && names.isEmpty()) {
+      throw new IllegalArgumentException("At least one name is required");
+    }
+    this.names = names == null ? null : List.copyOf(names);
   }
 
   public void stop() {
@@ -143,7 +195,12 @@ public class LambdaAttackPlus {
 
     LOGGER.info("Stopping bots...");
 
-    for (Bot bot : clients) {
+    List<Bot> toStop;
+    synchronized (this) {
+      toStop = List.copyOf(clients);
+      clients.clear();
+    }
+    for (Bot bot : toStop) {
       try {
         LOGGER.log(
             Level.INFO,
@@ -160,13 +217,43 @@ public class LambdaAttackPlus {
       }
     }
 
-    clients.clear();
-
     LOGGER.info("All bots stopped.");
   }
 
   public ExecutorService getThreadPool() {
     return threadPool;
+  }
+
+  public boolean isRunning() {
+    return running;
+  }
+
+  public int sendSayToConnectedBots(String message) {
+    if (message == null || message.isBlank()) {
+      throw new IllegalArgumentException("The say message must not be empty");
+    }
+
+    List<Bot> botSnapshot;
+    synchronized (this) {
+      botSnapshot = List.copyOf(clients);
+    }
+
+    int sentCount = 0;
+    for (Bot bot : botSnapshot) {
+      if (!bot.isOnline()) {
+        continue;
+      }
+      try {
+        bot.sendChatMessage(message);
+        sentCount++;
+      } catch (RuntimeException ex) {
+        LOGGER.log(Level.WARNING,
+            "Could not send say message from " + bot.getGameProfile().getName(), ex);
+      }
+    }
+
+    LOGGER.log(Level.INFO, "Say message sent by {0} connected bots", sentCount);
+    return sentCount;
   }
 
 }

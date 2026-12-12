@@ -82,7 +82,7 @@ public class CommandLineParser {
     options.addOption(joinDelayOption.option);
 
     nameFormatOption = new StringOption(new Option("n", "name", true,
-        "The format for bot names. Requires exactly one integer placeholder '%d'. Defaults to 'Bot-%d'"), "Bot-%d");
+        "The format for bot names. Requires exactly one integer placeholder '%d'. Defaults to 'Bot_%d'"), "Bot_%d");
     options.addOption(nameFormatOption.option);
 
     SpamMessageOption = new StringOption(

@@ -1,6 +1,10 @@
 package zeliusdev.lambdaAttackPlus;
 
+import java.util.regex.Pattern;
+
 public class Options {
+
+  private static final Pattern MINECRAFT_NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
 
   public final String hostname;
   public final int port;
@@ -53,10 +57,17 @@ public class Options {
     if (botNameFormat == null || !botNameFormat.contains("%d")) {
       throw new IllegalArgumentException("Name format must include %d");
     }
-    try {
-      String.format(botNameFormat, 0);
-    } catch (RuntimeException ex) {
-      throw new IllegalArgumentException("Invalid bot name format", ex);
+    for (int index = 0; index < amount; index++) {
+      String username;
+      try {
+        username = String.format(botNameFormat, index);
+      } catch (RuntimeException ex) {
+        throw new IllegalArgumentException("Invalid bot name format", ex);
+      }
+      if (!MINECRAFT_NAME.matcher(username).matches()) {
+        throw new IllegalArgumentException("Generated Minecraft name is invalid: " + username
+            + " (use 3–16 letters, numbers, or underscores)");
+      }
     }
     if (gameVersion == null) {
       throw new IllegalArgumentException("A game version is required");

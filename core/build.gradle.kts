@@ -36,6 +36,7 @@ tasks.shadowJar {
         ":versions:v26_2:shadowJar",
         ":versions:v26_1:shadowJar",
         ":versions:v26_3:shadowJar",
+        ":versions:v26_4:shadowJar",
     )
 
     from(project(":versions:v1_21_4").tasks.named("shadowJar")) {
@@ -81,6 +82,10 @@ tasks.shadowJar {
         into("versions")
         rename { "v26_3.jar" }
     }
+    from(project(":versions:v26_4").tasks.named("shadowJar")) {
+        into("versions")
+        rename { "v26_4.jar" }
+    }
 }
 
 tasks.build {
@@ -100,6 +105,7 @@ val prepareVersionJars =
             ":versions:v26_2:shadowJar",
             ":versions:v26_1:shadowJar",
             ":versions:v26_3:shadowJar",
+            ":versions:v26_4:shadowJar",
         )
 
         from(project(":versions:v1_21_4").tasks.named("shadowJar")) {
@@ -136,6 +142,10 @@ val prepareVersionJars =
 
         from(project(":versions:v26_3").tasks.named("shadowJar")) {
             rename { "v26_3.jar" }
+        }
+
+        from(project(":versions:v26_4").tasks.named("shadowJar")) {
+            rename { "v26_4.jar" }
         }
 
         into(

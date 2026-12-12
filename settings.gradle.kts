@@ -10,6 +10,11 @@ dependencyResolutionManagement {
         mavenCentral()
 
         maven {
+            name = "opencollab-snapshots"
+            url = uri("https://repo.opencollab.dev/maven-snapshots/")
+        }
+
+        maven {
             name = "opencollab"
             url = uri("https://repo.opencollab.dev/main/")
         }
@@ -28,4 +33,5 @@ include(":versions:v1_21_7")
 include(":versions:v26_2")
 include(":versions:v26_1")
 include(":versions:v26_3")
+include(":versions:v26_4")
 include(":common")

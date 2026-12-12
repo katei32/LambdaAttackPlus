@@ -1,6 +1,5 @@
 package zeliusdev.lambdaAttackPlus;
 
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
@@ -30,6 +29,10 @@ public class Bot {
 
   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
   private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
+  private final AtomicBoolean autoRegisterStarted = new AtomicBoolean();
+  private final AtomicBoolean offlineModeSelected = new AtomicBoolean();
+  private final AtomicBoolean simpleRegisterRetried = new AtomicBoolean();
+  private final AtomicBoolean loginSent = new AtomicBoolean();
 
   public Bot(Options options, UniversalProtocol account) {
     this.options = options;
@@ -39,25 +42,74 @@ public class Bot {
     this.logger.setParent(LambdaLogger.getLogger());
     account.setLogger(this.logger);
     account.setJoinCallback(this::onJoin);
+    account.setOfflineModeSelectionCallback(this::onOfflineModeSelected);
+    account.setChatMessageCallback(this::onServerChatMessage);
   }
 
   public void onJoin() {
-    if (options.autoRegister) {
-      String password = "LambdaAttackPlus1234";
+    startAutoMessage(options.spamMessage);
+  }
 
-      sendCommandMessage("/register " + password + " " + password);
+  private void onOfflineModeSelected() {
+    offlineModeSelected.set(true);
+  }
 
-      CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS)
-          .execute(() -> sendCommandMessage("/register " + password));
-
-      CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS)
-          .execute(() -> sendCommandMessage("/login " + password));
-
-      CompletableFuture.delayedExecutor(3, TimeUnit.SECONDS)
-          .execute(() -> sendCommandMessage("/login " + password));
+  private void onServerChatMessage(String message) {
+    if (!options.autoRegister || !offlineModeSelected.get() || !isOnline()) {
+      return;
     }
 
-    startAutoMessage(options.spamMessage);
+    String normalized = message.toLowerCase(java.util.Locale.ROOT);
+    if (normalized.contains("/register") || normalized.contains("registr")) {
+      if (looksLikeRegisterUsage(normalized) && autoRegisterStarted.compareAndSet(false, true)) {
+        if (hasTwoPasswordArguments(normalized)) {
+          sendCommandMessage("/register " + getAutoRegisterPassword() + " " + getAutoRegisterPassword());
+        } else {
+          simpleRegisterRetried.set(true);
+          sendCommandMessage("/register " + getAutoRegisterPassword());
+        }
+        return;
+      }
+      if (autoRegisterStarted.get() && !simpleRegisterRetried.get()
+          && looksLikeUsageError(normalized)
+          && simpleRegisterRetried.compareAndSet(false, true)) {
+        sendCommandMessage("/register " + getAutoRegisterPassword());
+      }
+      return;
+    }
+    if ((normalized.contains("/login") || normalized.contains("login")
+        || normalized.contains("inicia sesión") || normalized.contains("inicia sesion")
+        || normalized.contains("iniciar sesión") || normalized.contains("iniciar sesion"))
+        && loginSent.compareAndSet(false, true)) {
+      sendCommandMessage("/login " + getAutoRegisterPassword());
+    }
+  }
+
+  private boolean looksLikeRegisterUsage(String message) {
+    return message.contains("/register")
+        && (message.contains("<") || message.contains("contraseña") || message.contains("password")
+            || message.contains("uso") || message.contains("usage"));
+  }
+
+  private boolean looksLikeUsageError(String message) {
+    return message.contains("usage") || message.contains("uso") || message.contains("argument")
+        || message.contains("syntax") || message.contains("sintaxis") || message.contains("formato")
+        || message.contains("incorrect") || message.contains("inválid") || message.contains("invalid");
+  }
+
+  private boolean hasTwoPasswordArguments(String message) {
+    int placeholders = 0;
+    for (int index = 0; index < message.length(); index++) {
+      if (message.charAt(index) == '<') {
+        placeholders++;
+      }
+    }
+    return placeholders >= 2 || message.contains("contraseña contraseña")
+        || message.contains("password password");
+  }
+
+  private String getAutoRegisterPassword() {
+    return "LambdaAttackPlus1234";
   }
 
   public void sendCommandMessage(String message) {

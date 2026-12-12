@@ -20,6 +20,10 @@ public interface UniversalProtocol {
 
   void setJoinCallback(Runnable callback);
 
+  void setOfflineModeSelectionCallback(Runnable callback);
+
+  void setChatMessageCallback(java.util.function.Consumer<String> callback);
+
   void setLogger(Logger logger);
 
   void disconnect();

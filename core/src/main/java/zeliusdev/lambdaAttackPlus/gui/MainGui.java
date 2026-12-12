@@ -202,7 +202,7 @@ public class MainGui {
     addComponent(panel, versionBox, gbc, 3, 4, 0.45);
 
     addFieldLabel(panel, "Name Format", gbc, 0, 5);
-    nameFormatField = createStyledTextField("Bot-%d", 15);
+    nameFormatField = createStyledTextField("Bot_%d", 15);
     addComponent(panel, nameFormatField, gbc, 1, 5, 1.0);
 
     addSectionLabel(panel, "PROXIES & ORDER", gbc, 0, 6, 4);

@@ -9,7 +9,8 @@ public enum GameVersion {
   VERSION_1_21_9("1.21.9"),
   VERSION_26_1("26.1"),
   VERSION_26_2("26.2"),
-  VERSION_26_3("26.3");
+  VERSION_26_3("26.3"),
+  VERSION_26_4("26.4");
 
   private final String version;
 

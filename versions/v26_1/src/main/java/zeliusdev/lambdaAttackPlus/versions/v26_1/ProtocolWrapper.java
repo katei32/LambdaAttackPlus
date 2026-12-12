@@ -27,6 +27,10 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
   private Runnable joinCallback;
 
+  private Runnable offlineModeSelectionCallback;
+
+  private java.util.function.Consumer<String> chatMessageCallback;
+
   private ProxySettings proxy;
 
   private Logger logger;
@@ -62,6 +66,16 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   }
 
   @Override
+  public void setOfflineModeSelectionCallback(Runnable callback) {
+    this.offlineModeSelectionCallback = callback;
+  }
+
+  @Override
+  public void setChatMessageCallback(java.util.function.Consumer<String> callback) {
+    this.chatMessageCallback = callback;
+  }
+
+  @Override
   public void connect(String host, int port) {
 
     logger.log(
@@ -71,7 +85,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
     ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
         .setRemoteSocketAddress(
-            new InetSocketAddress(host, port))
+            InetSocketAddress.createUnresolved(host, port))
         .setProtocol(this);
 
     if (proxy != null) {
@@ -100,7 +114,10 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
     session.addListener(
         new SessionListener(
             logger,
-            joinCallback));
+            joinCallback,
+            this::sendCommand,
+            offlineModeSelectionCallback,
+            chatMessageCallback));
 
     session.connect();
 

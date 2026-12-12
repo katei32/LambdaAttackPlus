@@ -2,6 +2,8 @@ package zeliusdev.lambdaAttackPlus.versions.v26_3;
 
 import zeliusdev.lambdaAttackPlus.SessionLogSupport;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import org.geysermc.mcprotocollib.network.Session;
@@ -15,6 +17,7 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.Clientbound
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import org.geysermc.mcprotocollib.protocol.data.game.ResourcePackStatus;
 
@@ -22,11 +25,19 @@ public class SessionListener extends SessionAdapter {
 
   private final Logger logger;
   private final Runnable joinCallback;
+  private final Consumer<String> clickCommandCallback;
+  private final Runnable offlineModeSelectionCallback;
+  private final Consumer<String> chatMessageCallback;
+  private final AtomicBoolean offlineSelectionHandled = new AtomicBoolean();
   private volatile boolean loggedIn;
 
-  public SessionListener(Logger logger, Runnable joinCallback) {
+  public SessionListener(Logger logger, Runnable joinCallback, Consumer<String> clickCommandCallback,
+      Runnable offlineModeSelectionCallback, Consumer<String> chatMessageCallback) {
     this.logger = logger;
     this.joinCallback = joinCallback;
+    this.clickCommandCallback = clickCommandCallback;
+    this.offlineModeSelectionCallback = offlineModeSelectionCallback;
+    this.chatMessageCallback = chatMessageCallback;
   }
 
   @Override
@@ -55,10 +66,46 @@ public class SessionListener extends SessionAdapter {
     } else if (packet instanceof ClientboundSystemChatPacket chatPacket) {
       Component message = chatPacket.getContent();
       String plainText = PlainTextComponentSerializer.plainText().serialize(message);
+      selectOfflineMode(message);
+      if (chatMessageCallback != null) {
+        chatMessageCallback.accept(plainText);
+      }
       if (SessionLogSupport.shouldLogChatMessage(plainText)) {
         logger.info("Received message: " + plainText);
       }
     }
+  }
+
+  private void selectOfflineMode(Component component) {
+    if (offlineSelectionHandled.get()) {
+      return;
+    }
+    ClickEvent clickEvent = findNoClickEvent(component);
+    if (clickEvent != null && offlineSelectionHandled.compareAndSet(false, true)) {
+      logger.info("Selecting the No option in the server prompt");
+      clickCommandCallback.accept(((ClickEvent.Payload.Text) clickEvent.payload()).value());
+      if (offlineModeSelectionCallback != null) {
+        offlineModeSelectionCallback.run();
+      }
+    }
+  }
+
+  private ClickEvent findNoClickEvent(Component component) {
+    String label = PlainTextComponentSerializer.plainText().serialize(component).trim();
+    ClickEvent clickEvent = component.style().clickEvent();
+    if (label.equalsIgnoreCase("No") && clickEvent != null
+        && clickEvent.action() == ClickEvent.Action.RUN_COMMAND
+        && clickEvent.payload() instanceof ClickEvent.Payload.Text text
+        && text.value() != null && !text.value().isBlank()) {
+      return clickEvent;
+    }
+    for (Component child : component.children()) {
+      ClickEvent childEvent = findNoClickEvent(child);
+      if (childEvent != null) {
+        return childEvent;
+      }
+    }
+    return null;
   }
 
   @Override

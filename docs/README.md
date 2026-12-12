@@ -34,6 +34,7 @@ LambdaAttackPlus currently includes support for the following versions:
 | 26.1 |
 | 26.2 |
 | 26.3 |
+| 26.4 |
 
 Support for additional versions may be added in future releases.
 

@@ -215,7 +215,7 @@ public class LambdaAttackPlus {
   }
 
   public void stop() {
-    running = false;
+    requestStop();
 
     LOGGER.info("Stopping bots...");
 
@@ -242,6 +242,11 @@ public class LambdaAttackPlus {
     }
 
     LOGGER.info("All bots stopped.");
+  }
+
+  /** Signals an in-progress run to stop without waiting for bot cleanup. */
+  public void requestStop() {
+    running = false;
   }
 
   public ExecutorService getThreadPool() {

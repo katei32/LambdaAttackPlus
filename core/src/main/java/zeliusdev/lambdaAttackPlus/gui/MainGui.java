@@ -425,11 +425,22 @@ public class MainGui {
     });
 
     stopButton.addActionListener(action -> {
+      // Signal cancellation on the EDT so creation stops immediately, even if
+      // the shared worker pool is busy creating bots or handling chat actions.
+      botManager.requestStop();
       stopButton.setEnabled(false);
-      botManager.getThreadPool().submit(() -> {
-        botManager.stop();
-        javax.swing.SwingUtilities.invokeLater(() -> startButton.setEnabled(true));
-      });
+      Thread stopWorker = new Thread(() -> {
+        try {
+          botManager.stop();
+        } finally {
+          javax.swing.SwingUtilities.invokeLater(() -> {
+            startButton.setEnabled(!botManager.isRunning());
+            stopButton.setEnabled(botManager.isRunning());
+          });
+        }
+      }, "bot-stop-worker");
+      stopWorker.setDaemon(true);
+      stopWorker.start();
     });
 
     return panel;

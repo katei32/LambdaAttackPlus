@@ -328,7 +328,11 @@ public class LambdaAttackPlus {
         continue;
       }
       try {
-        bot.sendChatMessage(message);
+        if (message.stripLeading().startsWith("/")) {
+          bot.sendCommandMessage(message.stripLeading());
+        } else {
+          bot.sendChatMessage(message);
+        }
         sentCount++;
       } catch (RuntimeException ex) {
         LOGGER.log(Level.WARNING,
@@ -338,6 +342,18 @@ public class LambdaAttackPlus {
 
     LOGGER.log(Level.INFO, "Say message sent by {0} connected bots", sentCount);
     return sentCount;
+  }
+
+  public int updateChatMessages(String message) {
+    List<Bot> botSnapshot;
+    synchronized (this) {
+      botSnapshot = List.copyOf(clients);
+    }
+    for (Bot bot : botSnapshot) {
+      bot.updateAutoMessages(message);
+    }
+    LOGGER.log(Level.INFO, "Updated automatic chat messages for {0} bots", botSnapshot.size());
+    return botSnapshot.size();
   }
 
 }

@@ -47,10 +47,13 @@ public class Bot {
   private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
   private final AtomicBoolean autoAuthCommandsSent = new AtomicBoolean();
   private volatile ScheduledFuture<?> autoMessageTask;
+  private volatile List<String> autoMessages;
+  private volatile int nextAutoMessage;
 
   public Bot(Options options, UniversalProtocol account) {
     this.options = options;
     this.account = account;
+    this.autoMessages = prepareAutoMessages(options.spamMessage);
 
     this.logger = Logger.getLogger(account.getAccountProfile().getName());
     this.logger.setParent(LambdaLogger.getLogger());
@@ -69,7 +72,7 @@ public class Bot {
       sendCommandMessage("/register " + password + " " + password);
       sendCommandMessage("/login " + password);
     }
-    startAutoMessage(options.spamMessage);
+    startAutoMessage();
   }
 
   private String getAutoRegisterPassword() {
@@ -84,24 +87,35 @@ public class Bot {
     account.sendChatMessage(message);
   }
 
-  public void startAutoMessage(String message) {
-    List<String> configuredMessages = message.lines()
+  public void updateAutoMessages(String message) {
+    autoMessages = prepareAutoMessages(message);
+    nextAutoMessage = 0;
+  }
+
+  private List<String> prepareAutoMessages(String message) {
+    List<String> configuredMessages = (message == null ? "" : message).lines()
         .map(String::trim)
         .filter(line -> !line.isEmpty())
         .toList();
-    if (configuredMessages.isEmpty() || !autoMessagesStarted.compareAndSet(false, true)) {
-      return;
-    }
-
-    List<String> messages = options.appendRandomMessageSuffix
+    return options.appendRandomMessageSuffix
         ? addUniqueSuffixes(configuredMessages)
         : configuredMessages;
-    int[] nextMessage = { 0 };
+  }
+
+  private void startAutoMessage() {
+    if (!autoMessagesStarted.compareAndSet(false, true)) {
+      return;
+    }
     autoMessageTask = MESSAGE_SCHEDULER.scheduleAtFixedRate(() -> {
       if (isOnline()) {
+        List<String> messages = autoMessages;
+        if (messages.isEmpty()) {
+          return;
+        }
         try {
-          sendAutoMessage(messages.get(nextMessage[0]));
-          nextMessage[0] = (nextMessage[0] + 1) % messages.size();
+          int messageIndex = Math.floorMod(nextAutoMessage, messages.size());
+          sendAutoMessage(messages.get(messageIndex));
+          nextAutoMessage = (messageIndex + 1) % messages.size();
         } catch (RuntimeException ex) {
           logger.log(Level.FINE, "Could not send an automatic chat message", ex);
           if (!isOnline()) {

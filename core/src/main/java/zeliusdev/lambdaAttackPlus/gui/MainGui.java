@@ -332,10 +332,30 @@ public class MainGui {
         "Wait one full message interval after joining before sending the first message");
     addComponent(panel, firstMessageCooldownCheck, gbc, 1, 4, 0.35);
 
-    JLabel hint = createStyledLabel(
-        "Uncheck this option to send the first configured message immediately after joining.");
-    gbc.gridx = 0;
+    JButton applyMessagesButton = createStyledButton("Apply to running bots", START_COLOR, true);
+    applyMessagesButton.setToolTipText("Replace the automatic messages and commands for this run");
+    applyMessagesButton.addActionListener(event -> {
+      int updatedBots = botManager.updateChatMessages(spamMessagesArea.getText());
+      if (updatedBots == 0) {
+        JOptionPane.showMessageDialog(frame,
+            "No bots are running. These messages will be used the next time you start.",
+            "Chat messages saved", JOptionPane.INFORMATION_MESSAGE);
+      } else {
+        JOptionPane.showMessageDialog(frame,
+            "Updated automatic messages and commands for " + updatedBots + " bots.",
+            "Chat messages updated", JOptionPane.INFORMATION_MESSAGE);
+      }
+    });
+    gbc.gridx = 1;
     gbc.gridy = 5;
+    gbc.gridwidth = 1;
+    gbc.insets = new Insets(10, 8, 8, 8);
+    panel.add(applyMessagesButton, gbc);
+
+    JLabel hint = createStyledLabel(
+        "Edit this list during a run and apply it to replace the active bots' messages and commands.");
+    gbc.gridx = 0;
+    gbc.gridy = 6;
     gbc.gridwidth = 2;
     gbc.weightx = 1;
     gbc.weighty = 0;
@@ -489,7 +509,7 @@ public class MainGui {
     JLabel label = createStyledLabel("Chat command");
     sayInput = createStyledTextField("", 35);
     sayInput.putClientProperty("JTextField.placeholderText", "say <message>");
-    sayInput.setToolTipText("Enter say <message>; the bots will send the text in chat");
+    sayInput.setToolTipText("Enter say <message>; text goes to chat, while a message starting with / is sent as a command");
     sayButton = createStyledButton("Say", START_COLOR, true);
     Dimension buttonSize = new Dimension(100, 42);
     sayButton.setMinimumSize(buttonSize);

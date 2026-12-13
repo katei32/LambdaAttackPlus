@@ -100,7 +100,7 @@ public class Bot {
     autoMessageTask = MESSAGE_SCHEDULER.scheduleAtFixedRate(() -> {
       if (isOnline()) {
         try {
-          sendChatMessage(messages.get(nextMessage[0]));
+          sendAutoMessage(messages.get(nextMessage[0]));
           nextMessage[0] = (nextMessage[0] + 1) % messages.size();
         } catch (RuntimeException ex) {
           logger.log(Level.FINE, "Could not send an automatic chat message", ex);
@@ -126,9 +126,19 @@ public class Bot {
     List<String> messagesWithSuffixes = new ArrayList<>(messages.size());
     Set<String> usedSuffixes = new HashSet<>();
     for (String message : messages) {
-      messagesWithSuffixes.add(message + " #" + createUniqueSuffix(usedSuffixes));
+      messagesWithSuffixes.add(message.startsWith("/")
+          ? message
+          : message + " #" + createUniqueSuffix(usedSuffixes));
     }
     return List.copyOf(messagesWithSuffixes);
+  }
+
+  private void sendAutoMessage(String message) {
+    if (message.startsWith("/")) {
+      sendCommandMessage(message);
+    } else {
+      sendChatMessage(message);
+    }
   }
 
   private String createUniqueSuffix(Set<String> usedSuffixes) {

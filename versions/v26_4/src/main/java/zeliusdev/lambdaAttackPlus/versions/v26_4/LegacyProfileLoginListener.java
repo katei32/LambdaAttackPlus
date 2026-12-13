@@ -13,12 +13,12 @@ import org.geysermc.mcprotocollib.protocol.data.handshake.HandshakeIntent;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginDisconnectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundLoginAcknowledgedPacket;
 
-/** Handles the profile-shaped login response observed from Aternos Vanilla. */
-final class AternosLoginCompatibilityListener extends ClientListener {
+/** Handles the legacy login response that contains only a profile. */
+final class LegacyProfileLoginListener extends ClientListener {
 
   private final Logger logger;
 
-  AternosLoginCompatibilityListener(Logger logger) {
+  LegacyProfileLoginListener(Logger logger) {
     super(HandshakeIntent.LOGIN);
     this.logger = logger;
   }

@@ -104,7 +104,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
     session = factory.create();
 
-    session.addListener(new AternosLoginCompatibilityListener(logger));
+    session.addListener(new LegacyProfileLoginListener(logger));
     session.addListener(
         new SessionListener(
             logger,

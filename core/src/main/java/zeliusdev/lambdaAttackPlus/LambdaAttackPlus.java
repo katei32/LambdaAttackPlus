@@ -15,7 +15,6 @@ import java.util.logging.Logger;
 public class LambdaAttackPlus {
 
   private static final Logger LOGGER = LambdaLogger.getLogger();
-  private static final long PROXY_CONNECT_INTERVAL_MS = 3000;
   private static final long MIN_PROXY_LANE_START_INTERVAL_MS = 250;
   private static final ScheduledExecutorService PROXY_CONNECTION_SCHEDULER =
       Executors.newScheduledThreadPool(Math.max(2, Math.min(16, Runtime.getRuntime().availableProcessors())), task -> {
@@ -173,11 +172,14 @@ public class LambdaAttackPlus {
 
     if (!proxyLanes.isEmpty()) {
       long laneStartInterval = Math.max(options.joinDelayMs, MIN_PROXY_LANE_START_INTERVAL_MS);
+      long proxyConnectIntervalMs = TimeUnit.SECONDS.toMillis(options.proxyConnectIntervalSeconds);
       LOGGER.info("Starting proxy connection lanes with a " + laneStartInterval
-          + " ms stagger and a 3-second interval per proxy");
+          + " ms stagger and a " + options.proxyConnectIntervalSeconds
+          + "-second interval per proxy");
       int laneIndex = 0;
       for (List<Bot> lane : proxyLanes.values()) {
-        scheduleProxyLane(lane, 0, options.hostname, options.port, laneIndex * laneStartInterval);
+        scheduleProxyLane(lane, 0, options.hostname, options.port,
+            laneIndex * laneStartInterval, proxyConnectIntervalMs);
         laneIndex++;
       }
       LOGGER.info("Proxy connection lanes scheduled");
@@ -222,11 +224,11 @@ public class LambdaAttackPlus {
   }
 
   private void scheduleProxyLane(List<Bot> lane, int index, String hostname, int port,
-      long laneStartDelayMs) {
+      long laneStartDelayMs, long proxyConnectIntervalMs) {
     if (index >= lane.size()) {
       return;
     }
-    long delay = index == 0 ? laneStartDelayMs : PROXY_CONNECT_INTERVAL_MS;
+    long delay = index == 0 ? laneStartDelayMs : proxyConnectIntervalMs;
     PROXY_CONNECTION_SCHEDULER.schedule(() -> {
       if (!running) {
         return;
@@ -239,7 +241,8 @@ public class LambdaAttackPlus {
         LOGGER.log(Level.WARNING, "Connection failed for " + bot.getGameProfile().getName(), ex);
       }
       if (running) {
-        scheduleProxyLane(lane, index + 1, hostname, port, laneStartDelayMs);
+        scheduleProxyLane(lane, index + 1, hostname, port,
+            laneStartDelayMs, proxyConnectIntervalMs);
       }
     }, delay, TimeUnit.MILLISECONDS);
   }

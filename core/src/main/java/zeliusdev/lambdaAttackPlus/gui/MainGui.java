@@ -76,6 +76,7 @@ public class MainGui {
   private JTextField nameFormatField;
   private JTextArea spamMessagesArea;
   private JTextField proxyUrlInput;
+  private JSpinner proxyConnectIntervalSpinner;
   private JComboBox<String> versionBox;
   private JComboBox<String> authModeBox;
   private JCheckBox autoRegisterCheck;
@@ -280,9 +281,15 @@ public class MainGui {
     shuffleProxiesCheck.setToolTipText("Randomize proxy assignment order");
     addComponent(panel, shuffleProxiesCheck, gbc, 1, 5, 0.35);
 
+    addFieldLabel(panel, "Interval per proxy (seconds)", gbc, 0, 6);
+    proxyConnectIntervalSpinner = createStyledSpinner(3, 1, 3600, 1);
+    proxyConnectIntervalSpinner.setToolTipText(
+        "Wait this many seconds between consecutive bots assigned to the same proxy");
+    addComponent(panel, proxyConnectIntervalSpinner, gbc, 1, 6, 0.35);
+
     JLabel sourceHint = createStyledLabel("Load a proxy file with the button below the window, or fetch a list from your URL.");
     gbc.gridx = 0;
-    gbc.gridy = 6;
+    gbc.gridy = 7;
     gbc.gridwidth = 3;
     gbc.insets = new Insets(18, 8, 8, 8);
     panel.add(sourceHint, gbc);
@@ -447,7 +454,8 @@ public class MainGui {
             shuffleProxiesCheck.isSelected(),
             firstMessageCooldownCheck.isSelected(),
             botsPerProxy,
-            authMode);
+            authMode,
+            (int) proxyConnectIntervalSpinner.getValue());
 
         startButton.setEnabled(false);
         stopButton.setEnabled(true);

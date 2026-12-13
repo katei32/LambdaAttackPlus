@@ -21,6 +21,7 @@ public class Options {
   public final boolean shuffleProxies;
   public final boolean waitBeforeFirstMessage;
   public final int botsPerProxy;
+  public final int proxyConnectIntervalSeconds;
 
   public Options(String hostname, int port, int amount, int joinDelayMs,
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage) {
@@ -72,6 +73,16 @@ public class Options {
       int messageIntervalSeconds, boolean appendRandomMessageSuffix,
       boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage, int botsPerProxy,
       AuthMode authMode) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, appendRandomMessageSuffix, shuffleAccounts, shuffleProxies,
+        waitBeforeFirstMessage, botsPerProxy, authMode, 3);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix,
+      boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage, int botsPerProxy,
+      AuthMode authMode, int proxyConnectIntervalSeconds) {
     if (hostname == null || hostname.isBlank()) {
       throw new IllegalArgumentException("Host must not be empty");
     }
@@ -108,6 +119,9 @@ public class Options {
     if (botsPerProxy < 1 || botsPerProxy > 1000) {
       throw new IllegalArgumentException("Bots per proxy must be between 1 and 1000");
     }
+    if (proxyConnectIntervalSeconds < 1 || proxyConnectIntervalSeconds > 3600) {
+      throw new IllegalArgumentException("Proxy connection interval must be between 1 and 3600 seconds");
+    }
     this.hostname = hostname.trim();
     this.port = port;
     this.amount = amount;
@@ -123,5 +137,6 @@ public class Options {
     this.shuffleProxies = shuffleProxies;
     this.waitBeforeFirstMessage = waitBeforeFirstMessage;
     this.botsPerProxy = botsPerProxy;
+    this.proxyConnectIntervalSeconds = proxyConnectIntervalSeconds;
   }
 }

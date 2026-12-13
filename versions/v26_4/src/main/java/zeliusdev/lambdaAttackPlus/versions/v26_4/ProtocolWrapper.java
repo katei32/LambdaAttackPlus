@@ -111,6 +111,7 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
     }
 
     session = factory.create();
+    session.setFlag(org.geysermc.mcprotocollib.network.BuiltinFlags.ATTEMPT_SRV_RESOLVE, true);
 
     session.addListener(new LegacyProfileLoginListener(logger));
     session.addListener(

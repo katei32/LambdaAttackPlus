@@ -115,6 +115,7 @@ public class MainGui {
     javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
     tabs.addTab("Configuración", createSettingsScrollPane(createConfigPanel()));
     tabs.addTab("Chat", createSettingsScrollPane(createChatSettingsPanel()));
+    tabs.addTab("Proxy Assignment", createSettingsScrollPane(createProxyAssignmentPanel()));
     tabs.addTab("Consola", createConsolePanel());
     mainPanel.add(tabs, BorderLayout.CENTER);
     mainPanel.add(actionPanel, BorderLayout.SOUTH);
@@ -210,53 +211,71 @@ public class MainGui {
     nameFormatField = createStyledTextField("Bot_%d", 15);
     addComponent(panel, nameFormatField, gbc, 1, 5, 1.0);
 
-    addSectionLabel(panel, "PROXIES & ORDER", gbc, 0, 6, 4);
+    addFieldLabel(panel, "Shuffle accounts", gbc, 0, 6);
+    shuffleAccountsCheck = createStyledCheckBox();
+    shuffleAccountsCheck.setSelected(false);
+    shuffleAccountsCheck.setToolTipText("Randomize the order of account names before connecting");
+    addComponent(panel, shuffleAccountsCheck, gbc, 1, 6, 0.35);
 
-    addFieldLabel(panel, "Proxy list URL", gbc, 0, 7);
+    return panel;
+  }
+
+  private JPanel createProxyAssignmentPanel() {
+    JPanel panel = new JPanel(new GridBagLayout());
+    panel.setBackground(PANEL_BACKGROUND);
+    panel.setBorder(new EmptyBorder(18, 20, 20, 20));
+
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(8, 8, 8, 8);
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.anchor = GridBagConstraints.WEST;
+
+    addSectionLabel(panel, "PROXY SOURCE", gbc, 0, 0, 3);
+    addFieldLabel(panel, "Proxy list URL", gbc, 0, 1);
     proxyUrlInput = createStyledTextField("", 35);
     proxyUrlInput.putClientProperty("JTextField.placeholderText", "https://your-host.example/proxies.txt");
     proxyUrlInput.setToolTipText("HTTPS endpoint you control, with one host:port proxy per line");
     gbc.gridx = 1;
-    gbc.gridy = 7;
-    gbc.gridwidth = 2;
+    gbc.gridy = 1;
     gbc.weightx = 1;
-    gbc.fill = GridBagConstraints.HORIZONTAL;
-    gbc.insets = new Insets(6, 8, 6, 8);
     panel.add(proxyUrlInput, gbc);
-    gbc.gridwidth = 1;
 
     JButton loadProxyUrlButton = createStyledButton("Load URL", BUTTON_COLOR, false);
-    gbc.gridx = 3;
-    gbc.gridy = 7;
-    gbc.weightx = 0.35;
+    gbc.gridx = 2;
+    gbc.weightx = 0;
     panel.add(loadProxyUrlButton, gbc);
     loadProxyUrlButton.addActionListener(new LoadProxiesUrlListener(
         botManager, frame, proxyUrlInput, loadProxyUrlButton, startButton));
 
-    addFieldLabel(panel, "Shuffle accounts", gbc, 0, 8);
-    shuffleAccountsCheck = createStyledCheckBox();
-    shuffleAccountsCheck.setSelected(false);
-    shuffleAccountsCheck.setToolTipText("Randomize the order of account names before connecting");
-    addComponent(panel, shuffleAccountsCheck, gbc, 1, 8, 0.35);
+    addSectionLabel(panel, "ASSIGNMENT", gbc, 0, 2, 3);
+    JLabel explanation = createStyledLabel(
+        "Each proxy is used by a group of consecutive bots. The next group moves to the next proxy.");
+    explanation.setForeground(TEXT_PRIMARY);
+    gbc.gridx = 0;
+    gbc.gridy = 3;
+    gbc.gridwidth = 3;
+    gbc.weightx = 1;
+    gbc.insets = new Insets(4, 8, 12, 8);
+    panel.add(explanation, gbc);
+    gbc.gridwidth = 1;
 
-    addFieldLabel(panel, "Shuffle proxies", gbc, 0, 9);
+    addFieldLabel(panel, "Bots per proxy", gbc, 0, 4);
+    JSpinner assignmentSpinner = createStyledSpinner(botsPerProxy, 1, 1000, 1);
+    assignmentSpinner.addChangeListener(event -> botsPerProxy = (Integer) assignmentSpinner.getValue());
+    assignmentSpinner.setToolTipText("Number of consecutive bots assigned to each proxy");
+    addComponent(panel, assignmentSpinner, gbc, 1, 4, 0.35);
+
+    addFieldLabel(panel, "Shuffle proxies", gbc, 0, 5);
     shuffleProxiesCheck = createStyledCheckBox();
-    shuffleProxiesCheck.setSelected(false);
     shuffleProxiesCheck.setToolTipText("Randomize proxy assignment order");
-    addComponent(panel, shuffleProxiesCheck, gbc, 1, 9, 0.35);
+    addComponent(panel, shuffleProxiesCheck, gbc, 1, 5, 0.35);
 
-    addFieldLabel(panel, "Proxy assignment", gbc, 0, 10);
-    JButton proxyAssignmentButton = createStyledButton("5 bots per proxy...", BUTTON_COLOR, false);
-    proxyAssignmentButton.setToolTipText("Configure how many consecutive bots use each proxy");
-    addComponent(panel, proxyAssignmentButton, gbc, 1, 10, 0.6);
-    proxyAssignmentButton.addActionListener(event -> {
-      Integer selectedBotsPerProxy = ProxyAssignmentDialog.showDialog(frame, botsPerProxy);
-      if (selectedBotsPerProxy != null) {
-        botsPerProxy = selectedBotsPerProxy;
-        proxyAssignmentButton.setText(botsPerProxy + " bots per proxy...");
-      }
-    });
-
+    JLabel sourceHint = createStyledLabel("Load a proxy file with the button below the window, or fetch a list from your URL.");
+    gbc.gridx = 0;
+    gbc.gridy = 6;
+    gbc.gridwidth = 3;
+    gbc.insets = new Insets(18, 8, 8, 8);
+    panel.add(sourceHint, gbc);
     return panel;
   }
 

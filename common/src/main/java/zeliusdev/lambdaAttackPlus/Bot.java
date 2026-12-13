@@ -30,7 +30,6 @@ public class Bot {
   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
   private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
   private final AtomicBoolean autoRegisterStarted = new AtomicBoolean();
-  private final AtomicBoolean offlineModeSelected = new AtomicBoolean();
   private final AtomicBoolean simpleRegisterRetried = new AtomicBoolean();
   private final AtomicBoolean loginSent = new AtomicBoolean();
 
@@ -42,30 +41,27 @@ public class Bot {
     this.logger.setParent(LambdaLogger.getLogger());
     account.setLogger(this.logger);
     account.setJoinCallback(this::onJoin);
-    account.setOfflineModeSelectionCallback(this::onOfflineModeSelected);
     account.setChatMessageCallback(this::onServerChatMessage);
+    account.setAuthDialogPasswordSupplier(() -> options.autoRegister ? getAutoRegisterPassword() : null);
   }
 
   public void onJoin() {
     startAutoMessage(options.spamMessage);
   }
 
-  private void onOfflineModeSelected() {
-    offlineModeSelected.set(true);
-  }
-
   private void onServerChatMessage(String message) {
-    if (!options.autoRegister || !offlineModeSelected.get() || !isOnline()) {
+    if (!options.autoRegister || !isOnline()) {
       return;
     }
 
     String normalized = message.toLowerCase(java.util.Locale.ROOT);
-    if (normalized.contains("/register") || normalized.contains("registr")) {
+    if (normalized.contains("/register")) {
       if (looksLikeRegisterUsage(normalized) && autoRegisterStarted.compareAndSet(false, true)) {
         if (hasTwoPasswordArguments(normalized)) {
+          logger.info("Submitting automatic registration command");
           sendCommandMessage("/register " + getAutoRegisterPassword() + " " + getAutoRegisterPassword());
         } else {
-          simpleRegisterRetried.set(true);
+          logger.info("Submitting automatic registration command");
           sendCommandMessage("/register " + getAutoRegisterPassword());
         }
         return;
@@ -73,7 +69,13 @@ public class Bot {
       if (autoRegisterStarted.get() && !simpleRegisterRetried.get()
           && looksLikeUsageError(normalized)
           && simpleRegisterRetried.compareAndSet(false, true)) {
-        sendCommandMessage("/register " + getAutoRegisterPassword());
+        if (hasTwoPasswordArguments(normalized)) {
+          logger.info("Retrying automatic registration with two password arguments");
+          sendCommandMessage("/register " + getAutoRegisterPassword() + " " + getAutoRegisterPassword());
+        } else {
+          logger.info("Retrying automatic registration with one password argument");
+          sendCommandMessage("/register " + getAutoRegisterPassword());
+        }
       }
       return;
     }
@@ -81,6 +83,7 @@ public class Bot {
         || normalized.contains("inicia sesión") || normalized.contains("inicia sesion")
         || normalized.contains("iniciar sesión") || normalized.contains("iniciar sesion"))
         && loginSent.compareAndSet(false, true)) {
+      logger.info("Submitting automatic login command");
       sendCommandMessage("/login " + getAutoRegisterPassword());
     }
   }
@@ -93,8 +96,7 @@ public class Bot {
 
   private boolean looksLikeUsageError(String message) {
     return message.contains("usage") || message.contains("uso") || message.contains("argument")
-        || message.contains("syntax") || message.contains("sintaxis") || message.contains("formato")
-        || message.contains("incorrect") || message.contains("inválid") || message.contains("invalid");
+        || message.contains("syntax") || message.contains("sintaxis") || message.contains("formato");
   }
 
   private boolean hasTwoPasswordArguments(String message) {

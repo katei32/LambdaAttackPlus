@@ -9,7 +9,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.logging.Level;
 
 import javax.swing.BorderFactory;
@@ -191,14 +190,17 @@ public class MainGui {
 
     addFieldLabel(panel, "Auto Register", gbc, 0, 4);
     autoRegisterCheck = createStyledCheckBox();
+    autoRegisterCheck.setToolTipText(
+        "Automatically answer AuthMe/nLogin login and registration prompts with the configured test password");
     addComponent(panel, autoRegisterCheck, gbc, 1, 4, 1.0);
 
     addFieldLabel(panel, "Version", gbc, 2, 4);
     versionBox = createStyledComboBox();
     Arrays.stream(GameVersion.values())
-        .sorted(Comparator.reverseOrder())
+        .sorted((left, right) -> compareVersions(right.getVersion(), left.getVersion()))
         .map(GameVersion::getVersion)
         .forEach(versionBox::addItem);
+    versionBox.setSelectedItem(GameVersion.VERSION_26_3.getVersion());
     addComponent(panel, versionBox, gbc, 3, 4, 0.45);
 
     addFieldLabel(panel, "Name Format", gbc, 0, 5);
@@ -628,6 +630,21 @@ public class MainGui {
         BorderFactory.createLineBorder(BORDER, 1, true));
     comboBox.setFocusable(false);
     return comboBox;
+  }
+
+  private static int compareVersions(String left, String right) {
+    String[] leftParts = left.split("\\.");
+    String[] rightParts = right.split("\\.");
+    int partCount = Math.max(leftParts.length, rightParts.length);
+    for (int index = 0; index < partCount; index++) {
+      int leftPart = index < leftParts.length ? Integer.parseInt(leftParts[index]) : 0;
+      int rightPart = index < rightParts.length ? Integer.parseInt(rightParts[index]) : 0;
+      int comparison = Integer.compare(leftPart, rightPart);
+      if (comparison != 0) {
+        return comparison;
+      }
+    }
+    return 0;
   }
 
   private JButton createStyledButton(

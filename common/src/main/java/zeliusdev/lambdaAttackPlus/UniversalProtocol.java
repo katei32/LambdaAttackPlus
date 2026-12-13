@@ -24,6 +24,8 @@ public interface UniversalProtocol {
 
   void setChatMessageCallback(java.util.function.Consumer<String> callback);
 
+  void setAuthDialogPasswordSupplier(java.util.function.Supplier<String> supplier);
+
   void setLogger(Logger logger);
 
   void disconnect();

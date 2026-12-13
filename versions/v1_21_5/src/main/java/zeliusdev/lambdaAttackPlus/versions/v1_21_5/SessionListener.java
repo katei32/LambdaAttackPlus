@@ -28,16 +28,19 @@ public class SessionListener extends SessionAdapter {
   private final Consumer<String> clickCommandCallback;
   private final Runnable offlineModeSelectionCallback;
   private final Consumer<String> chatMessageCallback;
+  private final java.util.function.Supplier<String> authDialogPasswordSupplier;
   private final AtomicBoolean offlineSelectionHandled = new AtomicBoolean();
   private volatile boolean loggedIn;
 
   public SessionListener(Logger logger, Runnable joinCallback, Consumer<String> clickCommandCallback,
-      Runnable offlineModeSelectionCallback, Consumer<String> chatMessageCallback) {
+      Runnable offlineModeSelectionCallback, Consumer<String> chatMessageCallback,
+      java.util.function.Supplier<String> authDialogPasswordSupplier) {
     this.logger = logger;
     this.joinCallback = joinCallback;
     this.clickCommandCallback = clickCommandCallback;
     this.offlineModeSelectionCallback = offlineModeSelectionCallback;
     this.chatMessageCallback = chatMessageCallback;
+    this.authDialogPasswordSupplier = authDialogPasswordSupplier;
   }
 
   @Override

@@ -59,6 +59,15 @@ public class LambdaAttackPlus {
   private void startRun(Options options) {
 
     LOGGER.info("Starting bots...");
+    LOGGER.log(
+        Level.INFO,
+        "Target {0}:{1}, protocol {2}, automatic authentication {3}",
+        new Object[] {
+            options.hostname,
+            options.port,
+            options.gameVersion.getVersion(),
+            options.autoRegister ? "enabled" : "disabled"
+        });
     List<String> loadedNames = names;
     List<String> usernames = new ArrayList<>();
     if (loadedNames == null) {

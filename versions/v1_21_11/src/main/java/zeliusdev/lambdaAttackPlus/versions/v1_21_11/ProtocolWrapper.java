@@ -29,6 +29,8 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
   private java.util.function.Consumer<String> chatMessageCallback;
 
+  private java.util.function.Supplier<String> authDialogPasswordSupplier;
+
   private ProxySettings proxy;
 
   private Logger logger;
@@ -74,6 +76,11 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   }
 
   @Override
+  public void setAuthDialogPasswordSupplier(java.util.function.Supplier<String> supplier) {
+    this.authDialogPasswordSupplier = supplier;
+  }
+
+  @Override
   public void connect(String host, int port) {
 
     ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
@@ -102,7 +109,8 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
             joinCallback,
             this::sendCommand,
             offlineModeSelectionCallback,
-            chatMessageCallback));
+            chatMessageCallback,
+            authDialogPasswordSupplier));
 
     session.connect();
 

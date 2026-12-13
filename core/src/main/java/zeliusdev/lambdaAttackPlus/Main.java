@@ -39,7 +39,17 @@ public class Main {
       return;
     }
 
-    LambdaAttackPlus.getInstance().start(result.options);
+    LambdaAttackPlus application = LambdaAttackPlus.getInstance();
+    application.start(result.options);
+    Runtime.getRuntime().addShutdownHook(new Thread(application::stop, "lambda-attack-plus-shutdown"));
+    try {
+      while (application.isRunning()) {
+        Thread.sleep(500);
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      application.stop();
+    }
   }
 
 }

@@ -113,7 +113,7 @@ public class MainGui {
 
     JPanel actionPanel = createActionPanel();
     javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
-    tabs.addTab("Configuración", createSettingsScrollPane(createConfigPanel()));
+    tabs.addTab("Config", createSettingsScrollPane(createConfigPanel()));
     tabs.addTab("Chat", createSettingsScrollPane(createChatSettingsPanel()));
     tabs.addTab("Proxy Assignment", createSettingsScrollPane(createProxyAssignmentPanel()));
     tabs.addTab("Consola", createConsolePanel());
@@ -452,8 +452,8 @@ public class MainGui {
 
     JLabel label = createStyledLabel("Chat command");
     sayInput = createStyledTextField("", 35);
-    sayInput.putClientProperty("JTextField.placeholderText", "say <mensaje>");
-    sayInput.setToolTipText("Escribe say <mensaje>; los bots enviarán el texto por chat");
+    sayInput.putClientProperty("JTextField.placeholderText", "say <message>");
+    sayInput.setToolTipText("Enter say <message>; the bots will send the text in chat");
     sayButton = createStyledButton("Say", START_COLOR, true);
     Dimension buttonSize = new Dimension(100, 42);
     sayButton.setMinimumSize(buttonSize);
@@ -476,15 +476,15 @@ public class MainGui {
     }
     if (separator == command.length()
         || !command.substring(0, separator).equalsIgnoreCase("say")) {
-      JOptionPane.showMessageDialog(frame, "Usa el formato: say <mensaje>",
-          "Comando inválido", JOptionPane.WARNING_MESSAGE);
+      JOptionPane.showMessageDialog(frame, "Use this format: say <message>",
+          "Invalid command", JOptionPane.WARNING_MESSAGE);
       return;
     }
 
     String message = command.substring(separator).strip();
     if (message.isEmpty()) {
-      JOptionPane.showMessageDialog(frame, "Escribe un mensaje después de say.",
-          "Mensaje vacío", JOptionPane.WARNING_MESSAGE);
+      JOptionPane.showMessageDialog(frame, "Enter a message after say.",
+          "Empty message", JOptionPane.WARNING_MESSAGE);
       return;
     }
 
@@ -498,15 +498,15 @@ public class MainGui {
           }
           sayButton.setEnabled(true);
           if (sentCount == 0) {
-            JOptionPane.showMessageDialog(frame, "No hay bots conectados para enviar el mensaje.",
-                "Sin bots conectados", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(frame, "No connected bots are available to send the message.",
+                "No connected bots", JOptionPane.INFORMATION_MESSAGE);
           }
         });
       } catch (RuntimeException ex) {
         LambdaAttackPlus.getLogger().log(Level.WARNING, "Could not send say message", ex);
         javax.swing.SwingUtilities.invokeLater(() -> {
           sayButton.setEnabled(true);
-          JOptionPane.showMessageDialog(frame, ex.getMessage(), "Error al enviar",
+          JOptionPane.showMessageDialog(frame, ex.getMessage(), "Send error",
               JOptionPane.WARNING_MESSAGE);
         });
       }

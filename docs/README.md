@@ -76,13 +76,14 @@ cd LambdaAttackPlus
 
 ### 3. Locate the compiled JAR
 
-After a successful build, the distributable JAR will be available in:
+After a successful build, the standalone JAR will be available in:
 
 ```text
-build/libs/LambdaAttackPlus-1.0.0.jar
+build/libs/LambdaAttackPlus-1.0.2.jar
 ```
 
-The JAR includes the application and its supported version modules.
+The JAR contains the application and all supported protocol modules. It can be
+moved and launched on its own.
 
 ## Usage
 

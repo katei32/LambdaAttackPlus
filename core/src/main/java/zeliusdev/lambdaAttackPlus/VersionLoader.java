@@ -3,6 +3,7 @@ package zeliusdev.lambdaAttackPlus;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -77,6 +78,11 @@ public final class VersionLoader {
       }
     }
 
+    File distributionJar = getJarBesideApplication(fileName);
+    if (distributionJar != null && distributionJar.exists()) {
+      return distributionJar;
+    }
+
     File externalJar = new File("versions", fileName);
 
     if (externalJar.exists()) {
@@ -108,6 +114,28 @@ public final class VersionLoader {
     }
 
     return tempJar;
+  }
+
+  private static File getJarBesideApplication(String fileName) throws IOException {
+    java.security.CodeSource codeSource = VersionLoader.class.getProtectionDomain().getCodeSource();
+    if (codeSource == null) {
+      return null;
+    }
+
+    URL location = codeSource.getLocation();
+    if (location == null || !"file".equalsIgnoreCase(location.getProtocol())) {
+      return null;
+    }
+
+    try {
+      File applicationLocation = new File(location.toURI());
+      File applicationDirectory = applicationLocation.isDirectory()
+          ? applicationLocation
+          : applicationLocation.getParentFile();
+      return new File(applicationDirectory, "versions/" + fileName);
+    } catch (URISyntaxException ex) {
+      throw new IOException("Could not locate the application directory", ex);
+    }
   }
 
   private static String getProviderClass(GameVersion version) {

@@ -10,6 +10,16 @@ dependencies {
 }
 
 tasks.shadowJar {
+    dependencies {
+        exclude(dependency("io.netty:.*:.*"))
+        exclude(dependency("com.nukkitx.fastutil:.*:.*"))
+    }
+    minimize {
+        exclude(dependency("net.kyori:adventure-text-serializer-gson:.*"))
+        exclude(dependency("org.cloudburstmc.math:immutable:.*"))
+        exclude(dependency("io.netty:netty-common:.*"))
+        exclude(dependency("io.jsonwebtoken:.*:.*"))
+    }
     archiveFileName.set("v1_21_9.jar")
     // This client uses Minecraft's TCP transport, so Netty's optional QUIC native binaries are unused.
     exclude("META-INF/native/*quiche42*")

@@ -4,7 +4,7 @@ plugins {
 
 allprojects {
     group = "zeliusdev.lambdaAttackPlus"
-    version = "1.0.1"
+    version = "1.0.2"
 
     repositories {
         mavenCentral()
@@ -33,11 +33,15 @@ subprojects {
 val distributionJar = tasks.register<Copy>("distributionJar") {
     dependsOn(":core:shadowJar")
 
-    from(project(":core").layout.buildDirectory.dir("libs"))
+    from(project(":core").layout.buildDirectory.dir("libs")) {
+        include("LambdaAttackPlus-*.jar")
+    }
 
     into(layout.buildDirectory.dir("libs"))
+}
 
-    include("LambdaAttackPlus-*.jar")
+tasks.jar {
+    enabled = false
 }
 
 tasks.build {

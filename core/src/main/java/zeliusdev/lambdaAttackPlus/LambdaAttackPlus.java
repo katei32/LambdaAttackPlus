@@ -109,7 +109,7 @@ public class LambdaAttackPlus {
       UniversalProtocol account;
       try {
         account = authenticate(options.gameVersion, username, "");
-      } catch (RuntimeException ex) {
+      } catch (RuntimeException | LinkageError ex) {
         LOGGER.log(Level.WARNING, "Could not create bot " + username, ex);
         continue;
       }

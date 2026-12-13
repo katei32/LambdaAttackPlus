@@ -11,4 +11,6 @@ dependencies {
 
 tasks.shadowJar {
     archiveFileName.set("v1_21_9.jar")
+    // This client uses Minecraft's TCP transport, so Netty's optional QUIC native binaries are unused.
+    exclude("META-INF/native/*quiche42*")
 }

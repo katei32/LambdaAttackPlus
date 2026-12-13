@@ -36,6 +36,7 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.themes.FlatMacDarkLaf;
 
 import zeliusdev.lambdaAttackPlus.GameVersion;
+import zeliusdev.lambdaAttackPlus.AuthMode;
 import zeliusdev.lambdaAttackPlus.LambdaAttackPlus;
 import zeliusdev.lambdaAttackPlus.Options;
 import zeliusdev.lambdaAttackPlus.loggin.LogHandler;
@@ -76,6 +77,7 @@ public class MainGui {
   private JTextArea spamMessagesArea;
   private JTextField proxyUrlInput;
   private JComboBox<String> versionBox;
+  private JComboBox<String> authModeBox;
   private JCheckBox autoRegisterCheck;
   private JCheckBox randomSuffixCheck;
   private JCheckBox firstMessageCooldownCheck;
@@ -207,15 +209,23 @@ public class MainGui {
     versionBox.setSelectedItem(GameVersion.VERSION_26_3.getVersion());
     addComponent(panel, versionBox, gbc, 3, 4, 0.45);
 
-    addFieldLabel(panel, "Name Format", gbc, 0, 5);
-    nameFormatField = createStyledTextField("Bot_%d", 15);
-    addComponent(panel, nameFormatField, gbc, 1, 5, 1.0);
+    addFieldLabel(panel, "Auth method", gbc, 0, 5);
+    authModeBox = createStyledComboBox();
+    authModeBox.addItem("Chat: /register + /login");
+    authModeBox.addItem("UI: login/register form");
+    authModeBox.addItem("Chat + click No for premium prompt");
+    authModeBox.setToolTipText("Choose the authentication flow used after joining");
+    addComponent(panel, authModeBox, gbc, 1, 5, 1.0);
 
-    addFieldLabel(panel, "Shuffle accounts", gbc, 0, 6);
+    addFieldLabel(panel, "Name Format", gbc, 0, 6);
+    nameFormatField = createStyledTextField("Bot_%d", 15);
+    addComponent(panel, nameFormatField, gbc, 1, 6, 1.0);
+
+    addFieldLabel(panel, "Shuffle accounts", gbc, 0, 7);
     shuffleAccountsCheck = createStyledCheckBox();
     shuffleAccountsCheck.setSelected(false);
     shuffleAccountsCheck.setToolTipText("Randomize the order of account names before connecting");
-    addComponent(panel, shuffleAccountsCheck, gbc, 1, 6, 0.35);
+    addComponent(panel, shuffleAccountsCheck, gbc, 1, 7, 0.35);
 
     return panel;
   }
@@ -388,6 +398,20 @@ public class MainGui {
       }
 
       try {
+        AuthMode authMode = switch (authModeBox.getSelectedIndex()) {
+          case 1 -> AuthMode.UI;
+          case 2 -> AuthMode.CHAT_NO_PREMIUM;
+          default -> AuthMode.CHAT;
+        };
+        String selectedVersion = (String) versionBox.getSelectedItem();
+        if (autoRegisterCheck.isSelected() && authMode == AuthMode.UI
+            && ("1.21.4".equals(selectedVersion) || "1.21.5".equals(selectedVersion))) {
+          JOptionPane.showMessageDialog(frame,
+              "UI authentication is not supported for Minecraft " + selectedVersion
+                  + ". Choose Chat commands or a version from 1.21.6 onward.",
+              "Authentication method unavailable", JOptionPane.WARNING_MESSAGE);
+          return;
+        }
         Options options = new Options(
             hostInput.getText(),
             Integer.parseInt(portInput.getText()),
@@ -402,7 +426,8 @@ public class MainGui {
             shuffleAccountsCheck.isSelected(),
             shuffleProxiesCheck.isSelected(),
             firstMessageCooldownCheck.isSelected(),
-            botsPerProxy);
+            botsPerProxy,
+            authMode);
 
         startButton.setEnabled(false);
         stopButton.setEnabled(true);

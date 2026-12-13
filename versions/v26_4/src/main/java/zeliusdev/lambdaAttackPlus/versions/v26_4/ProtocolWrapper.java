@@ -31,6 +31,8 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
 
   private java.util.function.Supplier<String> authDialogPasswordSupplier;
 
+  private boolean clickNoPremiumPrompt;
+
   private ProxySettings proxy;
 
   private Logger logger;
@@ -82,6 +84,12 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
   }
 
   @Override
+  public void setClickNoPremiumPrompt(boolean enabled) {
+    this.clickNoPremiumPrompt = enabled;
+  }
+
+
+  @Override
   public void connect(String host, int port) {
 
     ClientNetworkSessionFactory factory = ClientNetworkSessionFactory.factory()
@@ -112,7 +120,8 @@ public class ProtocolWrapper extends MinecraftProtocol implements UniversalProto
             this::sendCommand,
             offlineModeSelectionCallback,
             chatMessageCallback,
-            authDialogPasswordSupplier));
+            authDialogPasswordSupplier,
+            clickNoPremiumPrompt));
 
     session.connect();
 

@@ -45,9 +45,7 @@ public class Bot {
   private float food = -1;
 
   private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
-  private final AtomicBoolean autoRegisterStarted = new AtomicBoolean();
-  private final AtomicBoolean simpleRegisterRetried = new AtomicBoolean();
-  private final AtomicBoolean loginSent = new AtomicBoolean();
+  private final AtomicBoolean autoAuthCommandsSent = new AtomicBoolean();
   private volatile ScheduledFuture<?> autoMessageTask;
 
   public Bot(Options options, UniversalProtocol account) {
@@ -58,73 +56,20 @@ public class Bot {
     this.logger.setParent(LambdaLogger.getLogger());
     account.setLogger(this.logger);
     account.setJoinCallback(this::onJoin);
-    account.setChatMessageCallback(this::onServerChatMessage);
-    account.setAuthDialogPasswordSupplier(() -> options.autoRegister ? getAutoRegisterPassword() : null);
+    account.setClickNoPremiumPrompt(options.authMode == AuthMode.CHAT_NO_PREMIUM);
+    account.setAuthDialogPasswordSupplier(() -> options.autoRegister && options.authMode == AuthMode.UI
+        ? getAutoRegisterPassword() : null);
   }
 
   public void onJoin() {
+    if (options.autoRegister && options.authMode != AuthMode.UI
+        && autoAuthCommandsSent.compareAndSet(false, true)) {
+      String password = getAutoRegisterPassword();
+      logger.info("Submitting automatic registration and login commands");
+      sendCommandMessage("/register " + password + " " + password);
+      sendCommandMessage("/login " + password);
+    }
     startAutoMessage(options.spamMessage);
-  }
-
-  private void onServerChatMessage(String message) {
-    if (!options.autoRegister || !isOnline()) {
-      return;
-    }
-
-    String normalized = message.toLowerCase(java.util.Locale.ROOT);
-    if (normalized.contains("/register")) {
-      if (looksLikeRegisterUsage(normalized) && autoRegisterStarted.compareAndSet(false, true)) {
-        if (hasTwoPasswordArguments(normalized)) {
-          logger.info("Submitting automatic registration command");
-          sendCommandMessage("/register " + getAutoRegisterPassword() + " " + getAutoRegisterPassword());
-        } else {
-          logger.info("Submitting automatic registration command");
-          sendCommandMessage("/register " + getAutoRegisterPassword());
-        }
-        return;
-      }
-      if (autoRegisterStarted.get() && !simpleRegisterRetried.get()
-          && looksLikeUsageError(normalized)
-          && simpleRegisterRetried.compareAndSet(false, true)) {
-        if (hasTwoPasswordArguments(normalized)) {
-          logger.info("Retrying automatic registration with two password arguments");
-          sendCommandMessage("/register " + getAutoRegisterPassword() + " " + getAutoRegisterPassword());
-        } else {
-          logger.info("Retrying automatic registration with one password argument");
-          sendCommandMessage("/register " + getAutoRegisterPassword());
-        }
-      }
-      return;
-    }
-    if ((normalized.contains("/login") || normalized.contains("login")
-        || normalized.contains("inicia sesión") || normalized.contains("inicia sesion")
-        || normalized.contains("iniciar sesión") || normalized.contains("iniciar sesion"))
-        && loginSent.compareAndSet(false, true)) {
-      logger.info("Submitting automatic login command");
-      sendCommandMessage("/login " + getAutoRegisterPassword());
-    }
-  }
-
-  private boolean looksLikeRegisterUsage(String message) {
-    return message.contains("/register")
-        && (message.contains("<") || message.contains("contraseña") || message.contains("password")
-            || message.contains("uso") || message.contains("usage"));
-  }
-
-  private boolean looksLikeUsageError(String message) {
-    return message.contains("usage") || message.contains("uso") || message.contains("argument")
-        || message.contains("syntax") || message.contains("sintaxis") || message.contains("formato");
-  }
-
-  private boolean hasTwoPasswordArguments(String message) {
-    int placeholders = 0;
-    for (int index = 0; index < message.length(); index++) {
-      if (message.charAt(index) == '<') {
-        placeholders++;
-      }
-    }
-    return placeholders >= 2 || message.contains("contraseña contraseña")
-        || message.contains("password password");
   }
 
   private String getAutoRegisterPassword() {

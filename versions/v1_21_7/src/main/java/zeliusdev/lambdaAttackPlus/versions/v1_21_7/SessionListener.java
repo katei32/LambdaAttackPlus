@@ -40,19 +40,21 @@ public class SessionListener extends SessionAdapter {
   private final Runnable offlineModeSelectionCallback;
   private final Consumer<String> chatMessageCallback;
   private final java.util.function.Supplier<String> authDialogPasswordSupplier;
+  private final boolean clickNoPremiumPrompt;
   private final AtomicBoolean offlineSelectionHandled = new AtomicBoolean();
   private final Set<String> submittedAuthDialogActions = ConcurrentHashMap.newKeySet();
   private volatile boolean loggedIn;
 
   public SessionListener(Logger logger, Runnable joinCallback, Consumer<String> clickCommandCallback,
       Runnable offlineModeSelectionCallback, Consumer<String> chatMessageCallback,
-      java.util.function.Supplier<String> authDialogPasswordSupplier) {
+      java.util.function.Supplier<String> authDialogPasswordSupplier, boolean clickNoPremiumPrompt) {
     this.logger = logger;
     this.joinCallback = joinCallback;
     this.clickCommandCallback = clickCommandCallback;
     this.offlineModeSelectionCallback = offlineModeSelectionCallback;
     this.chatMessageCallback = chatMessageCallback;
     this.authDialogPasswordSupplier = authDialogPasswordSupplier;
+    this.clickNoPremiumPrompt = clickNoPremiumPrompt;
   }
 
   @Override
@@ -203,12 +205,12 @@ public class SessionListener extends SessionAdapter {
   }
 
   private void selectOfflineMode(Component component) {
-    if (offlineSelectionHandled.get()) {
+    if (!clickNoPremiumPrompt || offlineSelectionHandled.get()) {
       return;
     }
     ClickEvent clickEvent = findNoClickEvent(component);
     if (clickEvent != null && offlineSelectionHandled.compareAndSet(false, true)) {
-      logger.info("Selecting the No option in the server prompt");
+      logger.info("Selecting No for the premium account prompt");
       clickCommandCallback.accept(clickEvent.value());
       if (offlineModeSelectionCallback != null) {
         offlineModeSelectionCallback.run();
@@ -238,7 +240,8 @@ public class SessionListener extends SessionAdapter {
     String reason = event.getReason() == null
         ? ""
         : PlainTextComponentSerializer.plainText().serialize(event.getReason().asComponent());
-    SessionLogSupport.logDisconnect(logger, loggedIn, reason, event.getCause());
+    Throwable cause = event.getCause();
+    SessionLogSupport.logDisconnect(logger, loggedIn, reason, cause);
     loggedIn = false;
   }
 }

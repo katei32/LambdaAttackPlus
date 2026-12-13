@@ -26,6 +26,8 @@ public interface UniversalProtocol {
 
   void setAuthDialogPasswordSupplier(java.util.function.Supplier<String> supplier);
 
+  void setClickNoPremiumPrompt(boolean enabled);
+
   void setLogger(Logger logger);
 
   void disconnect();

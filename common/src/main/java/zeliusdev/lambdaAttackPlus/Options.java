@@ -13,6 +13,7 @@ public class Options {
   public final String botNameFormat;
   public final GameVersion gameVersion;
   public final boolean autoRegister;
+  public final AuthMode authMode;
   public final String spamMessage;
   public final int messageIntervalSeconds;
   public final boolean appendRandomMessageSuffix;
@@ -61,6 +62,16 @@ public class Options {
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
       int messageIntervalSeconds, boolean appendRandomMessageSuffix,
       boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage, int botsPerProxy) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, appendRandomMessageSuffix, shuffleAccounts, shuffleProxies,
+        waitBeforeFirstMessage, botsPerProxy, AuthMode.CHAT);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix,
+      boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage, int botsPerProxy,
+      AuthMode authMode) {
     if (hostname == null || hostname.isBlank()) {
       throw new IllegalArgumentException("Host must not be empty");
     }
@@ -104,6 +115,7 @@ public class Options {
     this.botNameFormat = botNameFormat;
     this.gameVersion = gameVersion;
     this.autoRegister = autoRegister;
+    this.authMode = authMode == null ? AuthMode.CHAT : authMode;
     this.spamMessage = spamMessage == null ? "" : spamMessage.trim();
     this.messageIntervalSeconds = messageIntervalSeconds;
     this.appendRandomMessageSuffix = appendRandomMessageSuffix;

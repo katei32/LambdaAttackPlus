@@ -2,9 +2,12 @@ package zeliusdev.lambdaAttackPlus;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -12,6 +15,14 @@ import java.util.logging.Logger;
 public class LambdaAttackPlus {
 
   private static final Logger LOGGER = LambdaLogger.getLogger();
+  private static final long PROXY_CONNECT_INTERVAL_MS = 3000;
+  private static final long MIN_PROXY_LANE_START_INTERVAL_MS = 250;
+  private static final ScheduledExecutorService PROXY_CONNECTION_SCHEDULER =
+      Executors.newScheduledThreadPool(Math.max(2, Math.min(16, Runtime.getRuntime().availableProcessors())), task -> {
+        Thread thread = new Thread(task, "lambda-proxy-connections");
+        thread.setDaemon(true);
+        return thread;
+      });
 
   private static final LambdaAttackPlus instance = new LambdaAttackPlus();
 
@@ -94,6 +105,8 @@ public class LambdaAttackPlus {
       Collections.shuffle(loadedProxies);
     }
 
+    Map<String, List<Bot>> proxyLanes = new LinkedHashMap<>();
+
     for (int i = 0; i < usernames.size(); i++) {
       if (!running) {
         break;
@@ -114,9 +127,11 @@ public class LambdaAttackPlus {
         continue;
       }
 
+      String proxyLaneKey = null;
       if (loadedProxies != null && !loadedProxies.isEmpty()) {
         int proxyIndex = (i / options.botsPerProxy) % loadedProxies.size();
         ProxySettings proxy = loadedProxies.get(proxyIndex);
+        proxyLaneKey = proxy.getHost() + ":" + proxy.getPort();
 
         account.setProxy(proxy);
 
@@ -139,6 +154,9 @@ public class LambdaAttackPlus {
         }
         clients.add(bot);
       }
+      if (proxyLaneKey != null) {
+        proxyLanes.computeIfAbsent(proxyLaneKey, ignored -> new ArrayList<>()).add(bot);
+      }
 
       LOGGER.log(
           java.util.logging.Level.INFO,
@@ -152,6 +170,20 @@ public class LambdaAttackPlus {
     synchronized (this) {
       runClients = List.copyOf(clients);
     }
+
+    if (!proxyLanes.isEmpty()) {
+      long laneStartInterval = Math.max(options.joinDelayMs, MIN_PROXY_LANE_START_INTERVAL_MS);
+      LOGGER.info("Starting proxy connection lanes with a " + laneStartInterval
+          + " ms stagger and a 3-second interval per proxy");
+      int laneIndex = 0;
+      for (List<Bot> lane : proxyLanes.values()) {
+        scheduleProxyLane(lane, 0, options.hostname, options.port, laneIndex * laneStartInterval);
+        laneIndex++;
+      }
+      LOGGER.info("Proxy connection lanes scheduled");
+      return;
+    }
+
     for (Bot client : runClients) {
 
       if (!running) {
@@ -187,6 +219,29 @@ public class LambdaAttackPlus {
       }
     }
     LOGGER.info("Start finished");
+  }
+
+  private void scheduleProxyLane(List<Bot> lane, int index, String hostname, int port,
+      long laneStartDelayMs) {
+    if (index >= lane.size()) {
+      return;
+    }
+    long delay = index == 0 ? laneStartDelayMs : PROXY_CONNECT_INTERVAL_MS;
+    PROXY_CONNECTION_SCHEDULER.schedule(() -> {
+      if (!running) {
+        return;
+      }
+      Bot bot = lane.get(index);
+      LOGGER.log(Level.INFO, "Calling connect() for {0}", bot.getGameProfile().getName());
+      try {
+        bot.connect(hostname, port);
+      } catch (RuntimeException ex) {
+        LOGGER.log(Level.WARNING, "Connection failed for " + bot.getGameProfile().getName(), ex);
+      }
+      if (running) {
+        scheduleProxyLane(lane, index + 1, hostname, port, laneStartDelayMs);
+      }
+    }, delay, TimeUnit.MILLISECONDS);
   }
 
   public UniversalProtocol authenticate(GameVersion gameVersion, String username, String password) {

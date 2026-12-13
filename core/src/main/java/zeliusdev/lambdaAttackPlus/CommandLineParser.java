@@ -21,9 +21,11 @@ public class CommandLineParser {
   private final IntOption amountOption;
   private final IntOption joinDelayOption;
   private final IntOption messageIntervalOption;
+  private final IntOption botsPerProxyOption;
   private final StringOption nameFormatOption;
 
   private final Option autoRegisterOption;
+  private final Option skipFirstMessageCooldownOption;
   private final Option shuffleAccountsOption;
   private final Option shuffleProxiesOption;
   private final Option helpOption;
@@ -55,7 +57,8 @@ public class CommandLineParser {
             cli.getGameVersion(),
             cli.getAutoRegister(), cli.getSpamMessage(), cli.getMessageIntervalSeconds(),
             true,
-            cli.getShuffleAccounts(), cli.getShuffleProxies()));
+            cli.getShuffleAccounts(), cli.getShuffleProxies(), !cli.skipFirstMessageCooldown(),
+            cli.getBotsPerProxy()));
   }
 
   static void printHelp() {
@@ -78,8 +81,12 @@ public class CommandLineParser {
     options.addOption(amountOption.option);
 
     joinDelayOption = new IntOption(
-        new Option("d", "delay", true, "The delay between bot spawns, in milliseconds. Defaults to 1000"), 1000);
+        new Option("d", "delay", true, "The delay between bot spawns, in milliseconds. Defaults to 250"), 250);
     options.addOption(joinDelayOption.option);
+
+    botsPerProxyOption = new IntOption(new Option(null, "bots-per-proxy", true,
+        "Number of consecutive bots assigned to each proxy. Defaults to 5"), 5);
+    options.addOption(botsPerProxyOption.option);
 
     nameFormatOption = new StringOption(new Option("n", "name", true,
         "The format for bot names. Requires exactly one integer placeholder '%d'. Defaults to 'Bot_%d'"), "Bot_%d");
@@ -103,6 +110,10 @@ public class CommandLineParser {
         "Makes Bots run the /register and /login command after joining with username and password being "
             + LambdaAttackPlus.getProjectName());
     options.addOption(autoRegisterOption);
+
+    skipFirstMessageCooldownOption = new Option(null, "no-initial-message-cooldown", false,
+        "Send the first configured chat message immediately after joining");
+    options.addOption(skipFirstMessageCooldownOption);
 
     shuffleAccountsOption = new Option(null, "shuffle-accounts", false,
         "Randomize the account order before connecting");
@@ -141,6 +152,10 @@ public class CommandLineParser {
     return joinDelayOption.get(cmd);
   }
 
+  private int getBotsPerProxy() throws ParseException {
+    return botsPerProxyOption.get(cmd);
+  }
+
   private int getMessageIntervalSeconds() throws ParseException {
     return messageIntervalOption.get(cmd);
   }
@@ -169,6 +184,10 @@ public class CommandLineParser {
 
   private boolean getAutoRegister() {
     return cmd.hasOption(autoRegisterOption.getOpt());
+  }
+
+  private boolean skipFirstMessageCooldown() {
+    return cmd.hasOption(skipFirstMessageCooldownOption.getLongOpt());
   }
 
   private boolean getShuffleAccounts() {

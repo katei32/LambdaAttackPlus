@@ -1,7 +1,7 @@
 package zeliusdev.lambdaAttackPlus;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
@@ -9,11 +9,28 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Bot {
   public static final char COMMAND_IDENTIFIER = '/';
   private static final String HASH_CHARACTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  private static final ScheduledThreadPoolExecutor MESSAGE_SCHEDULER = createMessageScheduler();
+
+  private static ScheduledThreadPoolExecutor createMessageScheduler() {
+    int threadCount = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+    ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(threadCount, task -> {
+      Thread thread = new Thread(task, "lambda-bot-messages");
+      thread.setDaemon(true);
+      return thread;
+    });
+    scheduler.setRemoveOnCancelPolicy(true);
+    scheduler.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+    scheduler.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
+    scheduler.setKeepAliveTime(30, TimeUnit.SECONDS);
+    scheduler.allowCoreThreadTimeOut(true);
+    return scheduler;
+  }
 
   private final Options options;
 
@@ -27,11 +44,11 @@ public class Bot {
 
   private float food = -1;
 
-  private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
   private final AtomicBoolean autoMessagesStarted = new AtomicBoolean();
   private final AtomicBoolean autoRegisterStarted = new AtomicBoolean();
   private final AtomicBoolean simpleRegisterRetried = new AtomicBoolean();
   private final AtomicBoolean loginSent = new AtomicBoolean();
+  private volatile ScheduledFuture<?> autoMessageTask;
 
   public Bot(Options options, UniversalProtocol account) {
     this.options = options;
@@ -135,12 +152,29 @@ public class Bot {
         ? addUniqueSuffixes(configuredMessages)
         : configuredMessages;
     int[] nextMessage = { 0 };
-    scheduler.scheduleAtFixedRate(() -> {
+    autoMessageTask = MESSAGE_SCHEDULER.scheduleAtFixedRate(() -> {
       if (isOnline()) {
-        sendChatMessage(messages.get(nextMessage[0]));
-        nextMessage[0] = (nextMessage[0] + 1) % messages.size();
+        try {
+          sendChatMessage(messages.get(nextMessage[0]));
+          nextMessage[0] = (nextMessage[0] + 1) % messages.size();
+        } catch (RuntimeException ex) {
+          logger.log(Level.FINE, "Could not send an automatic chat message", ex);
+          if (!isOnline()) {
+            cancelAutoMessageTask();
+          }
+        }
+      } else {
+        cancelAutoMessageTask();
       }
-    }, options.messageIntervalSeconds, options.messageIntervalSeconds, TimeUnit.SECONDS);
+    }, options.waitBeforeFirstMessage ? options.messageIntervalSeconds : 0,
+        options.messageIntervalSeconds, TimeUnit.SECONDS);
+  }
+
+  private void cancelAutoMessageTask() {
+    ScheduledFuture<?> task = autoMessageTask;
+    if (task != null) {
+      task.cancel(false);
+    }
   }
 
   private List<String> addUniqueSuffixes(List<String> messages) {
@@ -206,12 +240,13 @@ public class Bot {
   }
 
   public void disconnect() {
+    cancelAutoMessageTask();
     account.disconnect();
-    scheduler.shutdownNow();
   }
 
   public boolean isTerminated() {
-    return !account.isConnected() && scheduler.isTerminated();
+    ScheduledFuture<?> task = autoMessageTask;
+    return !account.isConnected() && (task == null || task.isDone());
   }
 
   public void connect(String hostname, int port) {

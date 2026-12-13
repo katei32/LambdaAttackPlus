@@ -61,12 +61,13 @@ public class LambdaAttackPlus {
     LOGGER.info("Starting bots...");
     LOGGER.log(
         Level.INFO,
-        "Target {0}:{1}, protocol {2}, automatic authentication {3}",
+        "Target {0}:{1}, protocol {2}, automatic authentication {3}, bots per proxy {4}",
         new Object[] {
             options.hostname,
             options.port,
             options.gameVersion.getVersion(),
-            options.autoRegister ? "enabled" : "disabled"
+            options.autoRegister ? "enabled" : "disabled",
+            options.botsPerProxy
         });
     List<String> loadedNames = names;
     List<String> usernames = new ArrayList<>();
@@ -87,10 +88,9 @@ public class LambdaAttackPlus {
       usernames = new ArrayList<>(usernames.subList(0, options.amount));
     }
 
-    List<ProxySettings> loadedProxies = proxies == null
-        ? new ArrayList<>()
-        : new ArrayList<>(proxies);
-    if (options.shuffleProxies) {
+    List<ProxySettings> loadedProxies = proxies;
+    if (loadedProxies != null && options.shuffleProxies) {
+      loadedProxies = new ArrayList<>(loadedProxies);
       Collections.shuffle(loadedProxies);
     }
 
@@ -115,7 +115,8 @@ public class LambdaAttackPlus {
       }
 
       if (loadedProxies != null && !loadedProxies.isEmpty()) {
-        ProxySettings proxy = loadedProxies.get(i % loadedProxies.size());
+        int proxyIndex = (i / options.botsPerProxy) % loadedProxies.size();
+        ProxySettings proxy = loadedProxies.get(proxyIndex);
 
         account.setProxy(proxy);
 

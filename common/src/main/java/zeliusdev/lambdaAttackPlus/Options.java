@@ -18,6 +18,8 @@ public class Options {
   public final boolean appendRandomMessageSuffix;
   public final boolean shuffleAccounts;
   public final boolean shuffleProxies;
+  public final boolean waitBeforeFirstMessage;
+  public final int botsPerProxy;
 
   public Options(String hostname, int port, int amount, int joinDelayMs,
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage) {
@@ -42,6 +44,23 @@ public class Options {
       String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
       int messageIntervalSeconds, boolean appendRandomMessageSuffix,
       boolean shuffleAccounts, boolean shuffleProxies) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, appendRandomMessageSuffix, shuffleAccounts, shuffleProxies, true, 5);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix,
+      boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage) {
+    this(hostname, port, amount, joinDelayMs, botNameFormat, gameVersion, autoRegister, spamMessage,
+        messageIntervalSeconds, appendRandomMessageSuffix, shuffleAccounts, shuffleProxies,
+        waitBeforeFirstMessage, 5);
+  }
+
+  public Options(String hostname, int port, int amount, int joinDelayMs,
+      String botNameFormat, GameVersion gameVersion, boolean autoRegister, String spamMessage,
+      int messageIntervalSeconds, boolean appendRandomMessageSuffix,
+      boolean shuffleAccounts, boolean shuffleProxies, boolean waitBeforeFirstMessage, int botsPerProxy) {
     if (hostname == null || hostname.isBlank()) {
       throw new IllegalArgumentException("Host must not be empty");
     }
@@ -75,6 +94,9 @@ public class Options {
     if (messageIntervalSeconds < 1 || messageIntervalSeconds > 3600) {
       throw new IllegalArgumentException("Message interval must be between 1 and 3600 seconds");
     }
+    if (botsPerProxy < 1 || botsPerProxy > 1000) {
+      throw new IllegalArgumentException("Bots per proxy must be between 1 and 1000");
+    }
     this.hostname = hostname.trim();
     this.port = port;
     this.amount = amount;
@@ -87,5 +109,7 @@ public class Options {
     this.appendRandomMessageSuffix = appendRandomMessageSuffix;
     this.shuffleAccounts = shuffleAccounts;
     this.shuffleProxies = shuffleProxies;
+    this.waitBeforeFirstMessage = waitBeforeFirstMessage;
+    this.botsPerProxy = botsPerProxy;
   }
 }

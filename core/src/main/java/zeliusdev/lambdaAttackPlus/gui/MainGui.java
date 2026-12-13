@@ -78,8 +78,10 @@ public class MainGui {
   private JComboBox<String> versionBox;
   private JCheckBox autoRegisterCheck;
   private JCheckBox randomSuffixCheck;
+  private JCheckBox firstMessageCooldownCheck;
   private JCheckBox shuffleAccountsCheck;
   private JCheckBox shuffleProxiesCheck;
+  private int botsPerProxy = 5;
   private JButton startButton;
   private JButton stopButton;
   private JTextField sayInput;
@@ -181,7 +183,8 @@ public class MainGui {
     addSectionLabel(panel, "OPTIONS", gbc, 0, 2, 4);
 
     addFieldLabel(panel, "Delay (ms)", gbc, 0, 3);
-    delaySpinner = createStyledSpinner(1000, 0, 10000, 100);
+    delaySpinner = createStyledSpinner(250, 0, 10000, 50);
+    delaySpinner.setToolTipText("Milliseconds between connection attempts; 250 ms starts about four bots per second");
     addComponent(panel, delaySpinner, gbc, 1, 3, 1.0);
 
     addFieldLabel(panel, "Amount", gbc, 2, 3);
@@ -242,6 +245,18 @@ public class MainGui {
     shuffleProxiesCheck.setToolTipText("Randomize proxy assignment order");
     addComponent(panel, shuffleProxiesCheck, gbc, 1, 9, 0.35);
 
+    addFieldLabel(panel, "Proxy assignment", gbc, 0, 10);
+    JButton proxyAssignmentButton = createStyledButton("5 bots per proxy...", BUTTON_COLOR, false);
+    proxyAssignmentButton.setToolTipText("Configure how many consecutive bots use each proxy");
+    addComponent(panel, proxyAssignmentButton, gbc, 1, 10, 0.6);
+    proxyAssignmentButton.addActionListener(event -> {
+      Integer selectedBotsPerProxy = ProxyAssignmentDialog.showDialog(frame, botsPerProxy);
+      if (selectedBotsPerProxy != null) {
+        botsPerProxy = selectedBotsPerProxy;
+        proxyAssignmentButton.setText(botsPerProxy + " bots per proxy...");
+      }
+    });
+
     return panel;
   }
 
@@ -281,10 +296,17 @@ public class MainGui {
     randomSuffixCheck.setToolTipText("Append a unique random five-character suffix to each configured message");
     addComponent(panel, randomSuffixCheck, gbc, 1, 3, 0.35);
 
+    addFieldLabel(panel, "Wait before first message", gbc, 0, 4);
+    firstMessageCooldownCheck = createStyledCheckBox();
+    firstMessageCooldownCheck.setSelected(true);
+    firstMessageCooldownCheck.setToolTipText(
+        "Wait one full message interval after joining before sending the first message");
+    addComponent(panel, firstMessageCooldownCheck, gbc, 1, 4, 0.35);
+
     JLabel hint = createStyledLabel(
-        "Bots wait one full interval after joining before sending the first message.");
+        "Uncheck this option to send the first configured message immediately after joining.");
     gbc.gridx = 0;
-    gbc.gridy = 4;
+    gbc.gridy = 5;
     gbc.gridwidth = 2;
     gbc.weightx = 1;
     gbc.weighty = 0;
@@ -359,7 +381,9 @@ public class MainGui {
             (int) messageIntervalSpinner.getValue(),
             randomSuffixCheck.isSelected(),
             shuffleAccountsCheck.isSelected(),
-            shuffleProxiesCheck.isSelected());
+            shuffleProxiesCheck.isSelected(),
+            firstMessageCooldownCheck.isSelected(),
+            botsPerProxy);
 
         startButton.setEnabled(false);
         stopButton.setEnabled(true);
